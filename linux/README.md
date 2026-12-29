@@ -48,6 +48,8 @@ exec nashi --background
 
 On Hyprland, Nashi's windows are native Wayland windows, so they stay sharp at any scale. The main window is tiled like any other. Dialogs float, **Float** opens at the pointer and stays on top on every workspace, and the progress card sits in the bottom-right corner. Nashi sets these window rules itself and sets them again when Hyprland reloads its config. With Nashi in the tray, a tool chosen on the wheel opens only its own window, so your layout does not move. If something looks wrong, start it with `NASHI_X11=1` to go back to XWayland.
 
+You do not have to select a file first: on Hyprland, point at it in Dolphin and press the gesture shortcut. Nashi selects the file under the pointer, as a right click would. A file that is already part of a selection keeps the whole selection, and over empty space the current selection is used. Nashi asks Dolphin through its accessibility interface, which Qt apps offer only with `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`. Nashi sets that in Hyprland when it starts, so a Dolphin window that was already open has to be opened again.
+
 The hot edge works without any binding. On Hyprland, Nashi reads the pointer position from Hyprland and asks it not to blur the wheel layer. Screen capture uses `slurp` and `grim` when both are installed outside KDE Plasma.
 
 ## Themes

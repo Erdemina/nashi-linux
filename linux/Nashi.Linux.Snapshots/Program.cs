@@ -234,6 +234,12 @@ bool WheelOpen(Window w)=>w.GetVisualDescendants().OfType<WheelOverlay>().Any(o=
         var copied=ClipboardFiles.Formats(["/tmp/a b.png"]);
         Expect("Files on the Wayland clipboard carry the formats file managers read",System.Text.Encoding.UTF8.GetString(copied["text/uri-list"])=="file:///tmp/a%20b.png\r\n"&&System.Text.Encoding.UTF8.GetString(copied["x-special/gnome-copied-files"])=="copy\nfile:///tmp/a%20b.png"&&System.Text.Encoding.UTF8.GetString(copied["text/plain"])=="/tmp/a b.png");
     }
+    {
+        const string dolphin="""{"class":"org.kde.dolphin","title":"dd","pid":7,"at":[1934,14],"size":[900,700]}""";
+        Expect("The pointer is placed inside the focused Dolphin window, and only there",Hyprland.ParsePointed(dolphin,"org.kde.dolphin",2034.6,64.2)==new Hyprland.PointedWindow(7,100,50)&&Hyprland.ParsePointed(dolphin,"org.kde.dolphin",1900,64) is null&&Hyprland.ParsePointed(dolphin,"firefox",2034,64) is null&&Hyprland.ParsePointed("{}","org.kde.dolphin",1,1) is null);
+        DolphinSelection.PointedFile Pointed(string folder)=>new("A.png","1 selected item in location "+folder);
+        Expect("In a split view only the file on the side under the pointer counts",Pointed("file:///x/a b").IsAmong(["/x/a b/A.png"])&&Pointed("file:///x/a%20b/").IsAmong(["/x/a b/A.png"])&&!Pointed("file:///x/a b").IsAmong(["/x/A.png"])&&!Pointed("file:///x").IsAmong(["/x/B.png"])&&!Pointed("file:///x/sub").IsAmong(["/x/A.png"])&&!Pointed("file:///x").IsAmong([]));
+    }
     Expect("Hyprland's pointer reply is read, anything else is refused",Hyprland.ParseCursor("5517, -40") is (5517,-40)&&Hyprland.ParseCursor("unknown request") is null&&Hyprland.ParseCursor(null) is null);
     {
         // The layout of a laptop with a second screen on its left: XWayland counts both from 0,0 instead.

@@ -87,6 +87,8 @@ public static class Hyprland
     internal static void KeepWindowRules(string floatTitle)
     {
         if(!Running)return;floating=floatTitle;Apply();if(watching)return;watching=true;
+        // Lets Dolphin say which file is under the pointer (see DolphinSelection); for Qt apps started from now on.
+        Request("eval hl.env(\"QT_LINUX_ACCESSIBILITY_ALWAYS_ON\", \"1\")");
         new Thread(()=>
         {
             try
@@ -104,6 +106,20 @@ public static class Hyprland
     internal static void Activate(string? title)
     {
         if(Request("j/clients") is {} json&&FindWindow(json,Environment.ProcessId,title) is {} address)Request($"eval hl.dispatch(hl.dsp.focus({{ window = \"address:{address}\" }}))");
+    }
+    /// The focused window when the pointer is over it, and where in that window the pointer is.
+    public sealed record PointedWindow(int Pid,int X,int Y);
+    internal static PointedWindow? DolphinAtPointer()=>Request("j/activewindow") is {} json&&Cursor() is {} at?ParsePointed(json,"org.kde.dolphin",at.X,at.Y):null;
+    internal static PointedWindow? ParsePointed(string json,string windowClass,double x,double y)
+    {
+        try
+        {
+            using var document=System.Text.Json.JsonDocument.Parse(json);var w=document.RootElement;
+            if(!w.TryGetProperty("class",out var name)||name.GetString()!=windowClass)return null;
+            var at=w.GetProperty("at");var size=w.GetProperty("size");var left=(int)Math.Floor(x)-at[0].GetInt32();var top=(int)Math.Floor(y)-at[1].GetInt32();
+            return left>=0&&top>=0&&left<size[0].GetInt32()&&top<size[1].GetInt32()?new(w.GetProperty("pid").GetInt32(),left,top):null;
+        }
+        catch(Exception error)when(error is System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException or FormatException or IndexOutOfRangeException){return null;}
     }
     internal static string? FindWindow(string json,int pid,string? title)
     {

@@ -149,25 +149,26 @@ public sealed partial class MainWindow
     internal IReadOnlyList<GestureWindow> Gestures=>gestures;
     private List<GestureWindow> OpenLayers()=>gestures.Where(g=>g.IsVisible).ToList();
     /// The gesture shortcut. During a drag the wheel follows the drag; without one, it opens where the
-    /// pointer is for the files selected in Dolphin (or copied with Ctrl+C in the last two minutes).
+    /// pointer is for the file under it or the files selected in Dolphin (or copied with Ctrl+C in the last two minutes).
     private async Task GestureOrSelectionAsync(string? fixedMode)
     {
         var native=Wayland();
         // Ask Dolphin first, before the layer appears and focus could move.
         var dolphin=native is {CanReadSelection:true}?DolphinSelection.ActiveWindowAsync():Task.FromResult<(string,string)?>(null);
+        var pointed=native is {CanReadSelection:true}?Hyprland.DolphinAtPointer():null;
         StartGesture(fixedMode);if(native is null)return;
         var started=gestures.ToList();
         // A drag already under way reaches the layer within a frame or two. Without one the compositor gives the
         // overlay the pointer instead (never during a drag), so there is nothing left to wait for.
         for(var n=0;n<30&&native.PointerPosition is null;n++){await Task.Delay(10);if(!started.Any(g=>g.IsVisible)||started.Any(g=>g.HasDrag))return;}
-        var files=await DolphinSelection.FilesAsync(native,await dolphin);
+        var files=await DolphinSelection.FilesAsync(native,await dolphin,pointed);
         if(!started.Any(g=>g.IsVisible)||started.Any(g=>g.HasDrag))return;
         var at=native.PointerPosition is {} p?XPixels(p.X,p.Y):(PixelPoint?)null;
         var layer=(at is {} point?started.FirstOrDefault(g=>g.IsVisible&&g.Area.Contains(point)):null)??started.FirstOrDefault(g=>g.IsVisible);
         native.Hide();if(layer is null)return;
         foreach(var other in started.Where(g=>g!=layer)){other.Close();gestures.Remove(other);}
-        GestureWindow.Log($"no drag; selection: {files.Length} file(s)");
-        if(files.Length>0)layer.UseSelection(files,at);else layer.ShowNote(L10n.T("Drag files, select them in Dolphin, or copy them first."),at);
+        GestureWindow.Log($"no drag; selection: {files.Length} file(s) {string.Join(", ",files.Take(3).Select(Path.GetFileName))}");
+        if(files.Length>0)layer.UseSelection(files,at);else layer.ShowNote(L10n.T(Hyprland.Running?"Point at a file in Dolphin, select or drag files, or copy them first.":"Drag files, select them in Dolphin, or copy them first."),at);
     }
     internal void HideNativeOverlay()=>wayland?.Hide();
     private GestureWindow? nativeLayer;
