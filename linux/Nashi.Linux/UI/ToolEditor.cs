@@ -53,7 +53,7 @@ public sealed class ToolEditor:Window
     }
     private async Task AcceptAsync()
     {
-        try{if(collect is not null)await collect();Close(true);}
+        try{if(collect is not null)await collect();Dialogs.Finish(this,true);}
         catch(Exception error)when(error is ArgumentException or FormatException or InvalidDataException or OverflowException){problem.Text=L10n.T(error.Message);problem.IsVisible=true;}
     }
     private void Add(Control control)=>form.Children.Add(control);

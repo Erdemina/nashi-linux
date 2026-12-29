@@ -86,7 +86,21 @@ public sealed partial class MainWindow
     private async Task<bool> Ask(ToolEditor editor,bool quick)
     {
         if(quick&&Quick(editor.Tool)&&await editor.AcceptDefaultsAsync())return true;
-        Bring();return await editor.ShowDialog<bool>(this);
+        return await AskWindowAsync(editor);
+    }
+    /// With Nashi in the tray, a tool chosen on the wheel opens only its own window on Hyprland: bringing the main
+    /// window along would tile it and push the person's other windows aside. Progress and result then follow as
+    /// the corner card and a notification.
+    internal static bool ToolsAlone{get;set;}=Hyprland.Running;
+    private Window? alone;
+    /// The tool window open without the main window, if any.
+    internal Window? ToolWindow=>alone;
+    private async Task<bool> AskWindowAsync(Window dialog)
+    {
+        if(IsVisible||!ToolsAlone){Bring();return await Dialogs.Show<bool>(this,dialog);}
+        // Not modal, so the selection must not change under it.
+        alone=dialog;pageHost.IsEnabled=false;
+        try{return await Dialogs.Show<bool>(this,dialog);}finally{alone=null;pageHost.IsEnabled=!busy;}
     }
     private async Task EditDocumentAsync(ToolChoice choice,string[] selected,string? requestedFormat,bool quick=false)
     {
@@ -134,7 +148,7 @@ public sealed partial class MainWindow
         var removeAll=selected.Length>1;Dictionary<string,string>? changes=null;
         if(selected.Length==1)
         {
-            var values=await metadata.ReadAsync(selected[0]);var editor=new MetadataEditor(values);if(!await editor.ShowDialog<bool>(this))return;
+            var values=await metadata.ReadAsync(selected[0]);var editor=new MetadataEditor(values);if(!await AskWindowAsync(editor))return;
             removeAll=editor.RemoveAll;changes=removeAll?null:editor.Updates;
         }
         await RunAsync((destination,p,t)=>metadata.WriteAsync(selected,destination,removeAll,changes,progress:p,token:t),"Metadata");
@@ -170,11 +184,11 @@ public sealed partial class MainWindow
             {
                 case "open":foreach(var path in paths.Take(10))LinuxShell.Open(path);break;
                 case "reveal":LinuxShell.Reveal(paths[0]);break;
-                case "copy":await ClipboardFiles.CopyAsync(this,paths);SetStatus("Files copied. Paste them wherever you need.");break;
-                case "copyPath":if(Clipboard is {} clipboard)await clipboard.SetTextAsync(string.Join(Environment.NewLine,paths));SetStatus("File paths copied.");break;
+                case "copy":if(SharedClipboard is {} shared)shared.RestoreClipboard(ClipboardFiles.Formats(paths));else await ClipboardFiles.CopyAsync(this,paths);SetStatus("Files copied. Paste them wherever you need.");break;
+                case "copyPath":await CopyToClipboardAsync(string.Join(Environment.NewLine,paths));SetStatus("File paths copied.");break;
                 case "terminal":LinuxShell.Terminal(paths[0]);break;
                 case "float":
-                    if(preferences.Value.FloatBehavior=="addToExisting"&&shelves.LastOrDefault(s=>s.IsVisible) is {} existing){existing.Add(paths);existing.Activate();break;}
+                    if(preferences.Value.FloatBehavior=="addToExisting"&&shelves.LastOrDefault(s=>s.IsVisible) is {} existing){existing.Add(paths);Ui.Activate(existing);break;}
                     var shelf=new FloatShelf(paths,this);shelves.Add(shelf);shelf.Closed+=(_,_)=>shelves.Remove(shelf);shelf.Show();break;
                 case "phone":await SendToPhoneAsync(paths);break;
                 case "localsend":SendWithLocalSend(paths);break;
@@ -184,5 +198,5 @@ public sealed partial class MainWindow
         catch(Exception error){await Dialogs.Message(this,"File action could not finish",L10n.T(error.Message));}
     }
     internal void UseFiles(IEnumerable<string> paths){files.Clear();Add(paths);ShowHomeAndActivate();}
-    private void ShowHomeAndActivate(){page="home";Build();Activate();}
+    private void ShowHomeAndActivate(){page="home";Build();Bring();}
 }

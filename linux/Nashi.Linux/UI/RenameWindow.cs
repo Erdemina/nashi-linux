@@ -15,7 +15,7 @@ public sealed class RenameWindow:Window
     public RenameWindow(IReadOnlyList<string> paths)
     {
         this.paths=paths;Title=L10n.T("Rename")+" · Nashi";Width=640;Height=600;WindowStartupLocation=WindowStartupLocation.CenterOwner;ShowInTaskbar=false;
-        var ok=Ui.Primary("Rename",()=>{if(Build())Close(true);});ok.IsDefault=true;var cancel=Ui.Button("Cancel",()=>Close(false));cancel.IsCancel=true;
+        var ok=Ui.Primary("Rename",()=>{if(Build())Dialogs.Finish(this,true);});ok.IsDefault=true;var cancel=Ui.Button("Cancel",()=>Close(false));cancel.IsCancel=true;
         pattern.TextChanged+=(_,_)=>Build();start.ValueChanged+=(_,_)=>Build();casing.SelectionChanged+=(_,_)=>Build();
         var tokens=Ui.Wrap(new[]{"{name}","{n}","{date}","{today}","{ext}"}.Select(t=>(Control)Ui.Button(t,()=>{pattern.Text+=t;pattern.CaretIndex=pattern.Text?.Length??0;},"chip")).ToArray());
         Content=new DockPanel{Margin=new(24),Children=

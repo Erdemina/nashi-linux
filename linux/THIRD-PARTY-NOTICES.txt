@@ -7,9 +7,13 @@ also bundles PDFsharp, PdfPig, Magick.NET, ZXing.Net, SharpCompress, BouncyCastl
 System.Security.Cryptography.Pkcs; their notices are listed in the Windows notices file
 (windows/THIRD-PARTY-NOTICES.txt) and apply unchanged.
 
-Avalonia UI 12.1 (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter)
+Avalonia UI 12.2 (Avalonia, Avalonia.Desktop, Avalonia.Wayland, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter)
   MIT License · Copyright (c) AvaloniaUI OÜ and contributors
   https://github.com/AvaloniaUI/Avalonia
+
+NWayland (Wayland bindings used by Avalonia.Wayland)
+  MIT License · Copyright (c) the NWayland authors
+  https://github.com/kekekeks/NWayland
 
 Inter typeface (bundled by Avalonia.Fonts.Inter)
   SIL Open Font License 1.1 · Copyright (c) The Inter Project Authors

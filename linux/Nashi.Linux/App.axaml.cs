@@ -37,8 +37,22 @@ public sealed partial class App:Application
         tray.Clicked+=(_,_)=>window.Bring();
         TrayIcon.SetIcons(Current!,[tray]);
     }
+    /// Avalonia's Wayland backend answers the compositor's configure only with its next frame. A dialog that has
+    /// nothing more to draw leaves the first one unanswered, and Hyprland then shows it cropped, scaled for the
+    /// tile it had proposed. A change too small to see, just after the window opens, sends the answer.
+    private static void RedrawAfterOpening(Window window)
+    {
+        // Asking for a redraw is not enough: a frame is only sent when something in it changed.
+        void Nudge(double opacity){if(window.Content is Avalonia.Controls.Control content)content.Opacity=opacity;}
+        foreach(var delay in new[]{10,90,300})
+        {
+            Avalonia.Threading.DispatcherTimer.RunOnce(()=>Nudge(.999),TimeSpan.FromMilliseconds(delay));
+            Avalonia.Threading.DispatcherTimer.RunOnce(()=>Nudge(1),TimeSpan.FromMilliseconds(delay+34));
+        }
+    }
     public override void OnFrameworkInitializationCompleted()
     {
+        if(Program.NativeWayland)Window.WindowOpenedEvent.AddClassHandler<Window>((window,_)=>RedrawAfterOpening(window));
         if(ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var args=desktop.Args??[];var window=new UI.MainWindow(args);

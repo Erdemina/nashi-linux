@@ -17,7 +17,7 @@ public static class DolphinSelection
         try{await made.ConnectAsync();return connection=made;}
         catch(Exception error)when(error is DBusExceptionBase or IOException or InvalidOperationException or System.Net.Sockets.SocketException){made.Dispose();return null;}
     }
-    /// A Dolphin window with focus and something selected (its Copy action is enabled), or null.
+    /// A Dolphin window with focus and something selected, or null.
     public static async Task<(string Service,string Path)?> ActiveWindowAsync()
     {
         try
@@ -32,7 +32,8 @@ public static class DolphinSelection
                     try
                     {
                         if(!await Call(bus,service,path,"org.kde.dolphin.MainWindow","isActiveWindow","",(ref MessageWriter w)=>{},m=>m.GetBodyReader().ReadBool()))continue;
-                        var copy=await Call(bus,service,path,"org.kde.KMainWindow","actionIsEnabled","s",(ref MessageWriter w)=>w.WriteString("edit_copy"),m=>m.GetBodyReader().ReadBool());
+                        // Copy is enabled even with nothing selected (it then opens Dolphin's selection mode); Invert Selection is not.
+                        var copy=await Call(bus,service,path,"org.kde.KMainWindow","actionIsEnabled","s",(ref MessageWriter w)=>w.WriteString("invert_selection"),m=>m.GetBodyReader().ReadBool());
                         return copy?(service,path):null;
                     }
                     catch(DBusExceptionBase){}

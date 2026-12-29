@@ -64,7 +64,14 @@ internal static class Program
         Console.WriteLine(result=="check"?"PASS shortcut press reached Nashi":"FAIL no press received");
         return result=="check"?0:1;
     }
-    public static AppBuilder BuildAvaloniaApp()=>AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont()
-        // Matches StartupWMClass in nashi.desktop, so docks and task bars show the Nashi icon.
-        .With(new X11PlatformOptions{WmClass="nashi"}).LogToTrace();
+    /// Native Wayland windows on Hyprland. The gesture layers need a compositor that places windows on request,
+    /// which plain Wayland does not offer: Hyprland does through its own socket, KWin and the others only
+    /// through XWayland, so those keep the X11 backend. NASHI_X11=1 brings X11 back on Hyprland too.
+    internal static bool NativeWayland{get;}=Hyprland.Running&&Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") is {Length:>0}&&Environment.GetEnvironmentVariable("NASHI_X11")!="1";
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        // The app id and WmClass match StartupWMClass in nashi.desktop, so docks and task bars show the Nashi icon.
+        var builder=AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().With(new X11PlatformOptions{WmClass="nashi"}).LogToTrace();
+        return NativeWayland?builder.UseWaylandWithFallback().With(new WaylandPlatformOptions{AppId="nashi"}):builder;
+    }
 }

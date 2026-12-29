@@ -13,11 +13,12 @@ public sealed class ProgressHud:Window
     private readonly Toast toast;
     public ProgressHud(Window owner,string title,Action cancel)
     {
-        Title="Nashi";WindowDecorations=WindowDecorations.None;Topmost=true;ShowInTaskbar=false;CanResize=false;SizeToContent=SizeToContent.WidthAndHeight;
+        Title=Hyprland.ProgressTitle;WindowDecorations=WindowDecorations.None;Topmost=true;ShowInTaskbar=false;CanResize=false;SizeToContent=SizeToContent.WidthAndHeight;
         TransparencyLevelHint=[WindowTransparencyLevel.Transparent];Background=Brushes.Transparent;
         toast=new Toast(title,cancel){Margin=new(12)};Content=toast;
         Opened+=(_,_)=>
         {
+            if(Program.NativeWayland)return;   // placed by its Hyprland rule
             var screen=owner.Screens.Primary??owner.Screens.All.FirstOrDefault();if(screen is null)return;
             var area=screen.WorkingArea;var scale=screen.Scaling;
             Position=new PixelPoint(area.Right-(int)(Bounds.Width*scale)-16,area.Bottom-(int)(Bounds.Height*scale)-16);

@@ -23,7 +23,7 @@ public sealed class MetadataEditor:Window
         stack.Children.Add(editable);
         var other=values.Where(v=>!MetadataService.EditableTags.Contains(v.Key)).Take(200).ToList();
         if(other.Count>0){var expander=new Expander{Header=L10n.T("All tags")+$" ({values.Count})",Content=new TextBlock{Text=string.Join("\n",other.Select(v=>v.Key+": "+v.Value)),FontSize=11,TextWrapping=TextWrapping.Wrap}};stack.Children.Add(expander);}
-        var save=Ui.Primary("Save",()=>Close(true));save.IsDefault=true;var cancel=Ui.Button("Cancel",()=>Close(false));cancel.IsCancel=true;stack.Children.Add(Ui.Row(0,save,cancel));
+        var save=Ui.Primary("Save",()=>Dialogs.Finish(this,true));save.IsDefault=true;var cancel=Ui.Button("Cancel",()=>Close(false));cancel.IsCancel=true;stack.Children.Add(Ui.Row(0,save,cancel));
         Content=new ScrollViewer{Content=stack};
     }
 }

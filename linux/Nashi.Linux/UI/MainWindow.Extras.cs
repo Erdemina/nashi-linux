@@ -53,7 +53,7 @@ public sealed partial class MainWindow
         }
         finally{SetBusy(false);}
         var text=string.Join("\n\n",texts.Where(t=>!string.IsNullOrWhiteSpace(t))).Trim();
-        if(text.Length>0&&Clipboard is {} clipboard)await clipboard.SetTextAsync(text);
+        if(text.Length>0)await CopyToClipboardAsync(text);
         if(!IsVisible){_=NotifyAsync(L10n.T(text.Length==0?"No text found":"Text copied"),text.Length==0?L10n.T("No readable text was found. Try a sharper or larger image."):text.Length>160?text[..160]+"…":text);return;}
         await Dialogs.TextResult(this,"Copy Text",text.Length==0?L10n.T("No readable text was found. Try a sharper or larger image."):text,text.Length>0);
     }
@@ -73,7 +73,7 @@ public sealed partial class MainWindow
 
     private async Task RenameAsync(IReadOnlyList<string> paths)
     {
-        Bring();var dialog=new RenameWindow(paths);if(!await dialog.ShowDialog<bool>(this)||dialog.Plan.Count==0)return;
+        var dialog=new RenameWindow(paths);if(!await AskWindowAsync(dialog)||dialog.Plan.Count==0)return;
         try
         {
             var renamed=RenameWindow.Apply(dialog.Plan);var map=dialog.Plan.Select((p,i)=>(p.From,To:renamed[i])).ToDictionary(p=>p.From,p=>p.To);

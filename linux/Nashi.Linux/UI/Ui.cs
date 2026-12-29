@@ -60,6 +60,8 @@ public static class Ui
         combo.SelectedIndex=Math.Max(0,list.FindIndex(i=>i.Value==selected));return combo;
     }
     public static string Value(ComboBox combo)=>((string[])combo.Tag!)[Math.Max(0,combo.SelectedIndex)];
+    /// Brings an open window to the front with focus.
+    public static void Activate(Window window){window.Activate();if(Program.NativeWayland)Hyprland.Activate(window.Title);}
     public static Slider Slider(double minimum,double maximum,double value,double step=1)=>new(){Minimum=minimum,Maximum=maximum,Value=value,TickFrequency=step,IsSnapToTickEnabled=step>0,MinWidth=220};
     /// A slider with its live value beside it.
     public static Control Labeled(Slider slider,Func<double,string> format)

@@ -22,10 +22,12 @@
   </ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="Nashi.Linux.Snapshots" /></ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.1.5" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.1.5" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.5" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.5" />
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <!-- Native Wayland windows on Hyprland; X11 (XWayland) elsewhere. See Program.BuildAvaloniaApp. -->
+    <PackageReference Include="Avalonia.Wayland" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageReference Include="bblanchon.PDFium.Linux" Version="155.0.8044" />
     <!-- Already shipped with Avalonia.FreeDesktop; referenced directly for KDE global shortcuts. -->
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.1" />

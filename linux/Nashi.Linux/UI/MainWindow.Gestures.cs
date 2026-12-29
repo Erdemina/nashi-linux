@@ -45,12 +45,20 @@ public sealed partial class MainWindow
     {
         switch(choice.Id)
         {
-            case "web:copy":if(Clipboard is {} clipboard)await clipboard.SetTextAsync(url);break;
+            case "web:copy":await CopyToClipboardAsync(url);break;
             case "web:open":LinuxShell.Open(url);break;
             default:await DownloadUrlAsync(url,choice.Id[4..]);break;
         }
     }
 
+    /// Native Wayland hands the clipboard only to a focused window, and the wheel's work runs after the wheel has
+    /// closed or with Nashi in the tray. The data-control connection works without focus. Null: use Avalonia's.
+    private WaylandDropTarget? SharedClipboard=>Program.NativeWayland&&Wayland() is {CanReadSelection:true} native?native:null;
+    private async Task CopyToClipboardAsync(string text)
+    {
+        if(SharedClipboard is {} shared)shared.RestoreClipboard(ClipboardFiles.TextFormats(text));else if(Clipboard is {} clipboard)await clipboard.SetTextAsync(text);
+    }
+    private static void KeepWindowRules(){if(Environment.GetEnvironmentVariable("NASHI_NO_GLOBAL_SHORTCUTS")!="1")Hyprland.KeepWindowRules(L10n.T("Float")+" · Nashi");}
     internal async Task NotifyAsync(string summary,string body)
     {
         if(Environment.GetEnvironmentVariable("NASHI_NO_GLOBAL_SHORTCUTS")=="1")return;
@@ -107,9 +115,10 @@ public sealed partial class MainWindow
     }
     internal void StartGesture(string? fixedMode,string[]? presetFiles=null)
     {
-        CloseGestures();if(busy){Bring();SetStatus("Finish the current operation first.");return;}
-        var screens=presetFiles is null?Screens.All.ToList():[Screens.Primary??Screens.All[0]];
+        CloseGestures();if(alone is {IsVisible:true} open){Ui.Activate(open);return;}
+        if(busy){Bring();SetStatus("Finish the current operation first.");return;}
         hyprMonitors=Hyprland.Monitors();
+        var screens=presetFiles is null?Screens.All.ToList():[ScreenAtPointer()??Screens.Primary??Screens.All[0]];
         Hyprland.PrepareGestureLayers(hyprMonitors,presetFiles is null);
         foreach(var screen in screens){var layer=new GestureWindow(this,screen,fixedMode,CloseGestures,presetFiles);gestures.Add(layer);
             // While dragging, make the layer a dock: KWin keeps Show Desktop on for docks (notifications and normal windows end it), so a drag from the desktop does not bring every window back.
@@ -119,6 +128,7 @@ public sealed partial class MainWindow
         // stop passing drags mid-session, but a layer-shell overlay always gets them.
         if(presetFiles is null&&Wayland() is {} native)native.Show();
     }
+    private Avalonia.Platform.Screen? ScreenAtPointer()=>Hyprland.Cursor() is {} at&&hyprMonitors.FirstOrDefault(m=>m.Contains(at.X,at.Y)) is {} monitor?Screens.All.FirstOrDefault(s=>s.DisplayName==monitor.Name):null;
     private WaylandDropTarget? wayland;private bool waylandTried;
     private WaylandDropTarget? Wayland()
     {
@@ -129,7 +139,7 @@ public sealed partial class MainWindow
         wayland.Entered+=(x,y)=>Dispatcher.UIThread.Post(()=>{var at=XPixels(x,y);if(nativeLayer is not {IsVisible:true})nativeLayer=gestures.FirstOrDefault(g=>g.IsVisible&&g.Area.Contains(at))??Layer();nativeLayer?.ExternalDrag(at);});
         wayland.Moved+=(x,y)=>Dispatcher.UIThread.Post(()=>Layer()?.ExternalDrag(XPixels(x,y)));
         wayland.Offered+=uris=>Dispatcher.UIThread.Post(()=>Layer()?.ExternalOffer(uris));
-        wayland.Left+=()=>Dispatcher.UIThread.Post(()=>Layer()?.DragLeft());
+        wayland.Left+=()=>Dispatcher.UIThread.Post(()=>{if(Layer() is not {} layer)return;layer.DragLeft();if(Program.NativeWayland&&layer.LeavePending)Hyprland.RepeatPointer();});
         wayland.EdgeEntered+=(_,_)=>Dispatcher.UIThread.Post(()=>{if(gestures.Count==0&&!busy){GestureWindow.Log("hot edge");StartGesture("modes");}});
         wayland.Dropped+=(uris,x,y)=>Dispatcher.UIThread.Post(()=>{wayland.Hide();Layer()?.ExternalDrop(uris,XPixels(x,y));});
         // Connects to D-Bus now, so the first press of the shortcut is as quick as the next ones.
@@ -172,7 +182,9 @@ public sealed partial class MainWindow
     private async Task ClipboardWheelAsync()
     {
         string[] paths=[];
-        if(Clipboard is {} clipboard)
+        var shared=SharedClipboard;
+        if(shared is not null)paths=ClipboardFiles.ParseUris(System.Text.Encoding.UTF8.GetString(await shared.ReadClipboardAsync("text/uri-list")??[])).ToArray();
+        else if(Clipboard is {} clipboard)
         {
             if(await Avalonia.Input.Platform.ClipboardExtensions.TryGetFilesAsync(clipboard) is {Length:>0} items)paths=items.Select(i=>Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(i)).OfType<string>().ToArray();
             if(paths.Length==0)foreach(var format in new[]{ClipboardFiles.GnomeFiles,ClipboardFiles.UriList})
@@ -181,8 +193,8 @@ public sealed partial class MainWindow
         // A copied image (a screenshot, an image from a browser) becomes a file in Library first.
         if(paths.Length==0&&Clipboard is {} images)
         {
-            byte[]? png=await Avalonia.Input.Platform.ClipboardExtensions.TryGetValueAsync(images,ClipboardFiles.Png);
-            if(png is not {Length:>0}&&await Avalonia.Input.Platform.ClipboardExtensions.TryGetBitmapAsync(images) is {} bitmap){using var stream=new MemoryStream();
+            byte[]? png=shared is not null?await shared.ReadClipboardAsync("image/png"):await Avalonia.Input.Platform.ClipboardExtensions.TryGetValueAsync(images,ClipboardFiles.Png);
+            if(shared is null&&png is not {Length:>0}&&await Avalonia.Input.Platform.ClipboardExtensions.TryGetBitmapAsync(images) is {} bitmap){using var stream=new MemoryStream();
 #pragma warning disable CS0618 // PNG defaults are what we want here.
                 bitmap.Save(stream);
 #pragma warning restore CS0618
@@ -229,13 +241,13 @@ public sealed partial class MainWindow
         // a desktop notification reports the result while the window stays out of the way.
         var id=choice.Id.StartsWith("convert:",StringComparison.Ordinal)?"convert":choice.Id;
         var quick=id.StartsWith("fit:",StringComparison.Ordinal)||LinuxSettings.GestureQuickRun&&Quick(id is "mergePDF"?"mergePDFs":id)&&preferences.Value.OutputMode!="ask";
-        if(!quick)Bring();
+        if(!quick&&(!ToolsAlone||preferences.Value.OutputMode=="ask"))Bring();
         await EditAsync(choice,quick);
     }
     internal void Bring()
     {
         if(!IsVisible)Show();if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;
-        if(page!="home"){page="home";Build();}Activate();
+        if(page!="home"){page="home";Build();}Ui.Activate(this);
     }
     /// Closing the window keeps Nashi in the tray (when enabled), so shortcuts keep working.
     private void OnClosing(object? sender,WindowClosingEventArgs e)

@@ -22,6 +22,17 @@ public static class ClipboardFiles
     public static readonly DataFormat<byte[]> UriList=DataFormat.CreateBytesPlatformFormat("text/uri-list");
     public static readonly DataFormat<byte[]> GnomeFiles=DataFormat.CreateBytesPlatformFormat("x-special/gnome-copied-files");
     public static readonly DataFormat<byte[]> Png=DataFormat.CreateBytesPlatformFormat("image/png");
+    /// The same formats as bytes, for the Wayland clipboard Nashi serves itself.
+    internal static Dictionary<string,byte[]> Formats(IReadOnlyList<string> paths)
+    {
+        var uris=paths.Select(p=>new Uri(Path.GetFullPath(p)).AbsoluteUri).ToArray();var formats=TextFormats(string.Join("\n",paths));
+        formats["text/uri-list"]=System.Text.Encoding.UTF8.GetBytes(string.Join("\r\n",uris)+"\r\n");
+        formats["x-special/gnome-copied-files"]=System.Text.Encoding.UTF8.GetBytes("copy\n"+string.Join("\n",uris));return formats;
+    }
+    internal static Dictionary<string,byte[]> TextFormats(string text)
+    {
+        var bytes=System.Text.Encoding.UTF8.GetBytes(text);return new(){["text/plain;charset=utf-8"]=bytes,["text/plain"]=bytes,["UTF8_STRING"]=bytes};
+    }
     public static async Task CopyAsync(TopLevel owner,IReadOnlyList<string> paths)
     {
         if(owner.Clipboard is not {} clipboard)throw new InvalidOperationException("The clipboard is unavailable.");

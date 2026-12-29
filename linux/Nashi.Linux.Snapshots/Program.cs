@@ -214,6 +214,26 @@ bool WheelOpen(Window w)=>w.GetVisualDescendants().OfType<WheelOverlay>().Any(o=
         var kept=Directory.GetFiles(Wallpaper.Folder).Length;
         Expect($"Wallpaper copies ({(offered?"offered":"not offered: no plasma-apply-wallpaperimage or GNOME")}, {kept} kept, {Path.GetExtension(converted)})",(offered||!Wallpaper.Supported)&&converted.EndsWith(".png")&&File.Exists(converted)&&kept==5&&Path.GetDirectoryName(converted)==Wallpaper.Folder);
     }
+    // Hyprland, tray: a tool from the wheel opens only its own window; the main window stays hidden.
+    {
+        var before=MainWindow.ToolsAlone;MainWindow.ToolsAlone=true;var tray=new MainWindow([]);
+        var run=tray.RunGesture(Fixtures("Photo.png"),new("crop","Crop Image","⌗"));
+        for(var n=0;n<200&&tray.ToolWindow is null;n++){Pump();Thread.Sleep(10);}
+        var tool=tray.ToolWindow;var alone=tool is ToolEditor{IsVisible:true}&&!tray.IsVisible;
+        tray.StartGesture(null);Pump();var blocked=tray.Gestures.Count==0;
+        tool?.Close(false);for(var n=0;n<20&&!run.IsCompleted;n++){Pump();Thread.Sleep(5);}
+        Expect($"A tool from the tray opens alone, and no second wheel opens over it (alone {alone}, blocked {blocked})",alone&&blocked&&run.IsCompletedSuccessfully&&tray.ToolWindow is null&&!tray.IsVisible);
+        MainWindow.ToolsAlone=before;tray.Close();
+    }
+    {
+        var rules=Hyprland.WindowRules("Yüzen · Nashi");
+        Expect("Hyprland floats dialogs, Float and the progress card, and leaves the main window tiled",rules.Length==3&&rules.All(r=>r.Contains("float = true"))&&rules[0].Contains("^.+ · Nashi$")&&rules[1].Contains("^Yüzen · Nashi$")&&rules[1].Contains("pin = true")&&rules.All(r=>!r.Contains("\"^Nashi$\"")));
+        const string clients="""[{"address":"0xaa","pid":7,"title":"Nashi"},{"address":"0xbb","pid":8,"title":"Nashi"}]""";
+        Expect("Focus goes to our own window, not another one with the same title",Hyprland.FindWindow(clients,8,"Nashi")=="0xbb"&&Hyprland.FindWindow(clients,9,"Nashi") is null&&Hyprland.FindWindow("unknown request",8,"Nashi") is null);
+        Expect("A screen position lands on the same spot of its layer, scaled or not",GestureWindow.LocalTo(new(1920,0,1920,1200),new(1920,1200),new(2500,500))==new Point(580,500)&&GestureWindow.LocalTo(new(1920,0,1920,1200),new(1280,800),new(2520,600))==new Point(400,400));
+        var copied=ClipboardFiles.Formats(["/tmp/a b.png"]);
+        Expect("Files on the Wayland clipboard carry the formats file managers read",System.Text.Encoding.UTF8.GetString(copied["text/uri-list"])=="file:///tmp/a%20b.png\r\n"&&System.Text.Encoding.UTF8.GetString(copied["x-special/gnome-copied-files"])=="copy\nfile:///tmp/a%20b.png"&&System.Text.Encoding.UTF8.GetString(copied["text/plain"])=="/tmp/a b.png");
+    }
     Expect("Hyprland's pointer reply is read, anything else is refused",Hyprland.ParseCursor("5517, -40") is (5517,-40)&&Hyprland.ParseCursor("unknown request") is null&&Hyprland.ParseCursor(null) is null);
     {
         // The layout of a laptop with a second screen on its left: XWayland counts both from 0,0 instead.

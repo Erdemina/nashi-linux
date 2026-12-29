@@ -83,7 +83,7 @@ public sealed class GestureWindow:Window
             // With a drag, nothing shows until it arrives: the wheel then opens under the pointer.
             if(presetFiles is {Length:>0}){files=presetFiles;origin=new(Width/2,Height/2);clickMode=true;ShowWheel(startMode);}
             else{idle.Start();nudge.Start();}
-            if(presetFiles is not null||!Hyprland.Running)Activate();
+            if(presetFiles is not null||!Hyprland.Running){Activate();if(presetFiles is not null&&Title is {} title)Hyprland.FocusLayer(title);}
         };
     }
     /// The shortcut again: the next wheel that has something for these files.
@@ -99,20 +99,23 @@ public sealed class GestureWindow:Window
         if(origin is null){startMode=id;return;}
         ShowWheel(id);
     }
+    /// Screen pixels to this layer. A Wayland window does not know where it is, but the layer covers its monitor.
+    private Point Local(PixelPoint at)=>Program.NativeWayland?LocalTo(Area,new(Width,Height),at):this.PointToClient(at);
+    internal static Point LocalTo(PixelRect area,Size size,PixelPoint at)=>new((at.X-area.X)*size.Width/area.Width,(at.Y-area.Y)*size.Height/area.Height);
     internal string? Mode=>mode;
     /// A drag has reached this layer.
     internal bool HasDrag=>origin is not null&&!clickMode;
     /// No drag: the wheel for the selected files, clicked, where the pointer is (screen pixels).
     internal void UseSelection(string[] paths,PixelPoint? at)
     {
-        idle.Stop();nudge.Stop();files=paths;clickMode=true;origin=at is {} p?this.PointToClient(p):new Point(Width/2,Height/2);
+        idle.Stop();nudge.Stop();files=paths;clickMode=true;origin=at is {} p?Local(p):new Point(Width/2,Height/2);
         var ids=Order.Select(o=>o.Id).ToList();var first=Enumerable.Range(0,ids.Count).Select(i=>ids[(ids.IndexOf(startMode)+i)%ids.Count]).FirstOrDefault(Fits)??startMode;
         ShowWheel(first);Activate();if(Title is {} title)Hyprland.FocusLayer(title);
     }
     /// A short note near the pointer, then the layer goes.
     internal void ShowNote(string text,PixelPoint? at)
     {
-        idle.Stop();nudge.Stop();SetHint(text,at is {} p?this.PointToClient(p)-new Point(0,WheelSize/2+30):null);
+        idle.Stop();nudge.Stop();SetHint(text,at is {} p?Local(p)-new Point(0,WheelSize/2+30):null);
         noteClose.Start();
     }
     private bool Fits(string id)=>files is null||main.ChoicesFor(files,id).Count>0;
@@ -150,7 +153,7 @@ public sealed class GestureWindow:Window
     /// The same drag, delivered straight from Wayland (see WaylandDropTarget), in screen pixels.
     internal void ExternalDrag(PixelPoint screen)
     {
-        var point=this.PointToClient(screen);
+        var point=Local(screen);
         if(origin is null)Log($"Wayland enter at {point:F0}");Track(point);
     }
     /// Files (or a link) from a Wayland drag that is still in progress.
@@ -167,7 +170,7 @@ public sealed class GestureWindow:Window
         if(paths.Length>0)files=paths;else url??=uris.FirstOrDefault(u=>u.StartsWith("http",StringComparison.OrdinalIgnoreCase));
         Log($"Wayland drop: {uris.Length} uri(s), {paths.Length} file(s)");
         // Wayland gives the files only now; an open wheel of placeholders becomes the real one to click.
-        Release(this.PointToClient(screen));
+        Release(Local(screen));
     }
     /// The drag went off the layer (Wayland leave, or an X11 drag leave).
     internal void DragLeft(){if(!clickMode&&origin is not null)gone.Start();}

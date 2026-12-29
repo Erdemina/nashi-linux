@@ -14,8 +14,8 @@ public static class Dialogs
     // A dialog shown without a visible owner (Nashi in the tray) is not modal, and Avalonia hands the
     // Close(result) value only to ShowDialog; the buttons record it here so both paths return it.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Window,object> results=new();
-    private static void Finish(Window dialog,object result){results.AddOrUpdate(dialog,result);dialog.Close(result);}
-    private static async Task<T?> Show<T>(Window? owner,Window dialog)
+    internal static void Finish(Window dialog,object result){results.AddOrUpdate(dialog,result);dialog.Close(result);}
+    internal static async Task<T?> Show<T>(Window? owner,Window dialog)
     {
         owner??=Main;
         if(owner is {IsVisible:true})return await dialog.ShowDialog<T>(owner);

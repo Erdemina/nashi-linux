@@ -168,6 +168,13 @@ public static class WaylandClipboard
         }
         return saved;
     }
+    /// One format of the clipboard, or null when it is not offered. Works without a focused window.
+    public static Task<byte[]?> ReadClipboardAsync(this WaylandDropTarget target,string mime)=>target.Receive(target.ClipboardFormats().Offer,mime,1000);
+    public static async Task<string?> ReadClipboardTextAsync(this WaylandDropTarget target)
+    {
+        foreach(var mime in new[]{"text/plain;charset=utf-8","UTF8_STRING","text/plain"})if(await target.ReadClipboardAsync(mime) is {} bytes)return System.Text.Encoding.UTF8.GetString(bytes);
+        return null;
+    }
     /// Waits for the clipboard to change after a moment (Dolphin's Copy), up to the timeout.
     public static async Task<bool> WaitClipboardChangeAsync(this WaylandDropTarget target,DateTime after,int timeout)
     {

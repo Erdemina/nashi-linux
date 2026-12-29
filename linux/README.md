@@ -1,6 +1,6 @@
 # Nashi for Linux
 
-Nashi for Linux is a native desktop app built with [Avalonia](https://avaloniaui.net/) 12 on top of the same `Nashi.Core` engine the Windows app uses. It shares the 46-format / 27-tool catalog, the pear artwork, the gold-and-sage palette, the English and Turkish copy, and the Home, wheel, Library, Settings and Finish setup workflows. It runs on X11 and on Wayland (through XWayland) with GNOME, KDE Plasma, Xfce, Cinnamon and other desktops.
+Nashi for Linux is a native desktop app built with [Avalonia](https://avaloniaui.net/) 12 on top of the same `Nashi.Core` engine the Windows app uses. It shares the 46-format / 27-tool catalog, the pear artwork, the gold-and-sage palette, the English and Turkish copy, and the Home, wheel, Library, Settings and Finish setup workflows. It runs on X11, as native Wayland windows on Hyprland, and through XWayland on other Wayland desktops, with GNOME, KDE Plasma, Xfce, Cinnamon and other desktops.
 
 ## Install
 
@@ -45,6 +45,8 @@ hl.on("hyprland.start", function() hl.exec_cmd("nashi --background") end)
 bindsym Mod4+space exec nashi press gesture
 exec nashi --background
 ```
+
+On Hyprland, Nashi's windows are native Wayland windows, so they stay sharp at any scale. The main window is tiled like any other. Dialogs float, **Float** opens at the pointer and stays on top on every workspace, and the progress card sits in the bottom-right corner. Nashi sets these window rules itself and sets them again when Hyprland reloads its config. With Nashi in the tray, a tool chosen on the wheel opens only its own window, so your layout does not move. If something looks wrong, start it with `NASHI_X11=1` to go back to XWayland.
 
 The hot edge works without any binding. On Hyprland, Nashi reads the pointer position from Hyprland and asks it not to blur the wheel layer. Screen capture uses `slurp` and `grim` when both are installed outside KDE Plasma.
 

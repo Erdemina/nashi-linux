@@ -47,7 +47,7 @@ public sealed partial class MainWindow:Window
         foreach(var notice in new[]{library.RecoveryNotice,preferences.RecoveryNotice})if(notice is not null)SetStatus(notice);
         SingleInstance.ActionPressed+=id=>Dispatcher.UIThread.Post(()=>PressShortcut(id));
         SingleInstance.FilesReceived+=paths=>Dispatcher.UIThread.Post(()=>{Add(paths);Bring();});
-        _=InitShortcutsAsync();
+        _=InitShortcutsAsync();KeepWindowRules();
         if(HasMedia)Thumbnails.Ffmpeg=tools.Executable("ffmpeg");
         StartWatching();ApplyHotEdge();
     }
@@ -73,7 +73,7 @@ public sealed partial class MainWindow:Window
     }
     internal async Task OpenSettingsAsync()
     {
-        if(await new SettingsWindow(this).ShowDialog<bool>(this)){L10n.Language=preferences.Value.Language;App.ApplyAppearance(library.Appearance);Build();await InitShortcutsAsync();}
+        if(await new SettingsWindow(this).ShowDialog<bool>(this)){L10n.Language=preferences.Value.Language;KeepWindowRules();App.ApplyAppearance(library.Appearance);Build();await InitShortcutsAsync();}
     }
     internal bool HasMedia{get{try{tools.Executable("ffmpeg");tools.Executable("ffprobe");return true;}catch(FileNotFoundException){return false;}}}
     internal bool HasDownloader{get{try{tools.Executable("yt-dlp");return true;}catch(FileNotFoundException){return false;}}}
@@ -295,7 +295,7 @@ public sealed partial class MainWindow:Window
     }
     private async Task PasteLinkAsync()
     {
-        var text=Clipboard is {} clipboard?await clipboard.TryGetTextAsync():null;
+        var text=SharedClipboard is {} shared?await shared.ReadClipboardTextAsync():Clipboard is {} clipboard?await clipboard.TryGetTextAsync():null;
         if(string.IsNullOrWhiteSpace(text)){SetStatus("Copy a public media link first.");return;}
         link.Text=text.Trim();if(page!="home")ShowHome();await DownloadAsync("video","best");
     }
@@ -303,19 +303,20 @@ public sealed partial class MainWindow:Window
     /// files in Library (UTF-8 text, lossless PNG); nothing watches the clipboard in the background.
     private async Task PasteAsync()
     {
-        if(busy||Clipboard is not {} clipboard)return;
-        if(await clipboard.TryGetFilesAsync() is {Length:>0} items)
+        if(busy||Clipboard is not {} clipboard)return;var shared=SharedClipboard;
+        async Task<byte[]?> Read(DataFormat<byte[]> format,string mime)=>shared is not null?await shared.ReadClipboardAsync(mime):await clipboard.TryGetValueAsync(format);
+        if(shared is null&&await clipboard.TryGetFilesAsync() is {Length:>0} items)
         {var paths=items.Select(i=>i.TryGetLocalPath()).OfType<string>().ToList();if(paths.Count>0){files.Clear();Add(paths);return;}}
-        foreach(var format in new[]{ClipboardFiles.GnomeFiles,ClipboardFiles.UriList})
+        foreach(var (format,mime) in new[]{(ClipboardFiles.GnomeFiles,"x-special/gnome-copied-files"),(ClipboardFiles.UriList,"text/uri-list")})
         {
-            var paths=ClipboardFiles.ParseUris(await clipboard.TryGetValueAsync(format) is {} bytes?System.Text.Encoding.UTF8.GetString(bytes):null);
+            var paths=ClipboardFiles.ParseUris(await Read(format,mime) is {} bytes?System.Text.Encoding.UTF8.GetString(bytes):null);
             if(paths.Count>0){files.Clear();Add(paths);return;}
         }
-        if(await clipboard.TryGetValueAsync(ClipboardFiles.Png) is {Length:>0} png)
+        if(await Read(ClipboardFiles.Png,"image/png") is {Length:>0} png)
         {
             var file=ClipboardFiles.SaveImport(library.DirectoryPath,"Pasted image","png",png);Record("Paste",[file]);files.Clear();Add([file]);SetStatus("Pasted image saved to Library.");return;
         }
-        var value=await clipboard.TryGetTextAsync();if(string.IsNullOrWhiteSpace(value)){SetStatus("The clipboard is empty.");return;}
+        var value=shared is not null?await shared.ReadClipboardTextAsync():await clipboard.TryGetTextAsync();if(string.IsNullOrWhiteSpace(value)){SetStatus("The clipboard is empty.");return;}
         var lines=ClipboardFiles.ParseUris(value);if(lines.Count>0){files.Clear();Add(lines);return;}
         if(Uri.TryCreate(value.Trim(),UriKind.Absolute,out var url)&&url.Scheme is "http" or "https"){link.Text=url.AbsoluteUri;SetStatus("Link pasted. Choose Download when ready.");return;}
         var saved=ClipboardFiles.SaveImport(library.DirectoryPath,"Pasted text","txt",new System.Text.UTF8Encoding(false).GetBytes(value));Record("Paste",[saved]);files.Clear();Add([saved]);SetStatus("Pasted text saved to Library.");

@@ -68,6 +68,52 @@ public static class Hyprland
             if(name==monitor.Name)return new(area.X+(int)Math.Round((x-monitor.X)*area.Width/monitor.Width),area.Y+(int)Math.Round((y-monitor.Y)*area.Height/monitor.Height));
         return null;
     }
+    /// Which of our windows need what in a tiling layout. Without these, Float and every dialog opened from the
+    /// tray (no owner window) are tiled: they push the other windows aside and grow to half the screen.
+    /// "float" and "pin" together are Hyprland's always-on-top. floatTitle is Float's translated title.
+    internal static string[] WindowRules(string floatTitle)
+    {
+        const string own="class = \"^nashi$\"";
+        return [
+            $"hl.window_rule({{ name = \"nashi-dialog\", match = {{ {own}, title = \"^.+ · Nashi$\" }}, float = true }})",
+            // Float opens at the pointer, kept inside the monitor, so several do not cover each other.
+            $"hl.window_rule({{ name = \"nashi-float\", match = {{ {own}, title = \"^{floatTitle}$\" }}, float = true, pin = true, size = {{ 320, 360 }}, move = {{ \"max(16, min(cursor_x - window_w * 0.5, monitor_w - window_w - 16))\", \"max(48, min(cursor_y - 40, monitor_h - window_h - 16))\" }} }})",
+            $"hl.window_rule({{ name = \"nashi-progress\", match = {{ {own}, title = \"^{ProgressTitle}$\" }}, float = true, pin = true, no_initial_focus = true, suppress_event = \"activate activatefocus\", no_blur = true, no_shadow = true, border_size = 0, rounding = 0, move = {{ \"monitor_w - window_w - 16\", \"monitor_h - window_h - 16\" }} }})",
+        ];
+    }
+    internal const string ProgressTitle="Nashi progress";
+    private static bool watching;private static string floating="";
+    /// Sets the rules now, and again each time Hyprland reloads its config (which drops them).
+    internal static void KeepWindowRules(string floatTitle)
+    {
+        if(!Running)return;floating=floatTitle;Apply();if(watching)return;watching=true;
+        new Thread(()=>
+        {
+            try
+            {
+                using var socket=new Socket(AddressFamily.Unix,SocketType.Stream,ProtocolType.Unspecified);
+                socket.Connect(new UnixDomainSocketEndPoint(Path.Combine(Path.GetDirectoryName(SocketPath)!,".socket2.sock")));
+                using var reader=new StreamReader(new NetworkStream(socket));
+                while(reader.ReadLine() is {} line)if(line.StartsWith("configreloaded",StringComparison.Ordinal))Apply();
+            }
+            catch(Exception error)when(error is SocketException or IOException or ArgumentException){}
+        }){IsBackground=true,Name="Nashi Hyprland events"}.Start();
+        static void Apply(){foreach(var rule in WindowRules(floating))Request("eval "+rule);}
+    }
+    /// Focus for a window that is already open, also on another workspace. A Wayland app cannot take it by itself.
+    internal static void Activate(string? title)
+    {
+        if(Request("j/clients") is {} json&&FindWindow(json,Environment.ProcessId,title) is {} address)Request($"eval hl.dispatch(hl.dsp.focus({{ window = \"address:{address}\" }}))");
+    }
+    internal static string? FindWindow(string json,int pid,string? title)
+    {
+        try
+        {
+            using var document=System.Text.Json.JsonDocument.Parse(json);
+            return document.RootElement.EnumerateArray().Where(c=>c.GetProperty("pid").GetInt32()==pid&&c.GetProperty("title").GetString()==title).Select(c=>c.GetProperty("address").GetString()).FirstOrDefault(a=>a is not null&&a.All(char.IsAsciiLetterOrDigit));
+        }
+        catch(Exception error)when(error is System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException or FormatException){return null;}
+    }
     /// The wheel layer's window title: it carries the monitor's name, which the rule below reads.
     internal static string LayerTitle(string? monitor)=>Running&&monitor is not null&&monitor.All(c=>char.IsAsciiLetterOrDigit(c)||c is '-' or '_')?"Nashi gesture "+monitor:"Nashi gesture";
     /// Keeps Hyprland from blurring, framing or animating the see-through full-screen wheel layers, and
@@ -82,11 +128,15 @@ public static class Hyprland
         if(!Running)return;
         var look="float = true, no_blur = true, no_shadow = true, no_anim = true, no_dim = true, border_size = 0, rounding = 0";look+=", no_initial_focus = "+(drag?"true, suppress_event = \"activate activatefocus\"":"false, suppress_event = \"\"");
         Request("eval hl.window_rule({ name = \"nashi-gesture\", match = { class = \"^nashi$\", title = \"^Nashi gesture.*\" }, "+look+" })");
-        foreach(var (name,workspace) in monitors.Select(m=>(m.Name,m.Workspace)))
+        foreach(var (name,workspace,width,height) in monitors.Select(m=>(m.Name,m.Workspace,(int)Math.Round(m.Width),(int)Math.Round(m.Height))))
             if(LayerTitle(name) is var title&&title!="Nashi gesture"&&workspace.Length>0&&!workspace.Any(c=>c is '"' or '\\'||char.IsControl(c)))
-                Request($"eval hl.window_rule({{ name = \"nashi-gesture-{name}\", match = {{ class = \"^nashi$\", title = \"^{title}$\" }}, workspace = \"{(workspace.StartsWith("special:",StringComparison.Ordinal)||workspace.All(char.IsAsciiDigit)?workspace:"name:"+workspace)} silent\", move = {{ 0, 0 }} }})");
+                Request($"eval hl.window_rule({{ name = \"nashi-gesture-{name}\", match = {{ class = \"^nashi$\", title = \"^{title}$\" }}, workspace = \"{(workspace.StartsWith("special:",StringComparison.Ordinal)||workspace.All(char.IsAsciiDigit)?workspace:"name:"+workspace)} silent\", move = {{ 0, 0 }}, size = {{ {width}, {height} }} }})");
     }
+    /// Reports the pointer again where it is. When one of our Wayland windows appears during a drag, Hyprland takes the
+    /// drag off the overlay and gives it back only at the next movement, so a hand held still would lose the wheel.
+    internal static void RepeatPointer(){if(Running)Request("eval local at = hl.get_cursor_pos(); hl.dispatch(hl.dsp.cursor.move({ x = at.x, y = at.y }))");}
     /// Keyboard focus for a wheel that is clicked, so Escape, arrows and Enter reach it.
     /// The pointer goes back where it was: Hyprland moves it to the middle of a window focused this way.
-    internal static void FocusLayer(string title){if(Running)Request($"eval local at = hl.get_cursor_pos(); hl.dispatch(hl.dsp.focus({{ window = \"title:^{title}$\" }})); hl.dispatch(hl.dsp.cursor.move({{ x = at.x, y = at.y }}))");}
+    /// Pinned too, so it is above a pinned Float. Not during a drag: Hyprland then ends the drag over the overlay.
+    internal static void FocusLayer(string title){if(Running)Request($"eval local at = hl.get_cursor_pos(); local w = hl.get_window(\"title:^{title}$\"); if w and not w.pinned and not w.workspace.name:match(\"^special\") then hl.dispatch(hl.dsp.window.pin({{ window = \"title:^{title}$\" }})) end; hl.dispatch(hl.dsp.focus({{ window = \"title:^{title}$\" }})); hl.dispatch(hl.dsp.cursor.move({{ x = at.x, y = at.y }}))");}
 }
