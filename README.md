@@ -1,105 +1,79 @@
-<p align="center"><img src="Resources/Brand/NashiIcon.png" width="128" alt="Nashi"></p>
-<h1 align="center">Nashi</h1>
-<p align="center">Your files, a little sweeter. · Dosyaların için tatlı bir kolaylık.</p>
+<p align="center"><img src="Resources/Brand/NashiIcon.png" width="112" alt="Nashi"></p>
+<h1 align="center">Nashi for Linux</h1>
+<p align="center">Point at a file, press a key, pick what to do with it.<br>An unofficial Linux version of <a href="https://github.com/orkunisitmak/nashi-app">Nashi</a>, made to feel at home on Hyprland.</p>
+<p align="center"><a href="README.tr.md">Türkçe</a> · <a href="linux/README.md">Full guide</a> · <a href="#install">Install</a> · <a href="LICENSE">MIT</a></p>
 
-[English guide](https://orkunisitmak.github.io/nashi-app/) · [Türkçe](https://orkunisitmak.github.io/nashi-app/tr/) · [Latest release](https://github.com/orkunisitmak/nashi-app/releases/latest) · [Security](SECURITY.md)
+![The Nashi wheel open over a photo in Dolphin on Hyprland](docs/assets/linux/wheel-dolphin.png)
 
-Nashi is an independent, open-source file conversion and editing app inspired by [Tangerine](https://tangerineformac.com/)'s drag-and-wheel interaction. It adds public web-media downloads, QR reading, refined crop/annotation workflows, keyboard media editing, live progress and signed automatic updates. Nashi is not affiliated with Tangerine or LEAP STUDIO and includes no proprietary reference-app binaries or artwork.
+Nashi converts and edits files on your own computer: images, PDFs, audio, video, documents and archives. You reach everything from one wheel that opens at the pointer. Originals are never overwritten.
 
-Try the [interactive browser playground](https://orkunisitmak.github.io/nashi-app/#playground): drag sample files, use the wheel and shortcuts, and explore all 27 tools. Supported image/PDF/audio exports are real; desktop-only operations are labeled previews.
+> **Status: beta.** This fork is developed and used on Hyprland with Dolphin (CachyOS). Other desktops have had less testing. It is not made or supported by the Nashi project, so please report Linux problems [here](../../issues), not there.
 
-## See Nashi in action
+## What it does
 
-[![Nashi real screen recording: Finder drag, conversion wheel, crop and video trim](docs/assets/showcase/nashi-demo.gif?v=50e9219b2083)](https://orkunisitmak.github.io/nashi-app/#demo)
+- **Hover and go.** On Hyprland, point at a file in Dolphin and press `Super+Space`. You don't have to select it first.
+- **Drag and drop.** Press the same key while you drag files, or drag them to the screen edge, then drop them on a petal.
+- **27 tools.** Convert, compress, crop, edit, annotate, redact, trim video, build PDFs and collages, read QR codes and more, for 46 input formats.
+- **Linux extras.** Copy text out of images (OCR), batch rename, send to a phone with KDE Connect, share with LocalSend, set a wallpaper.
+- **Watched folders.** New files in a folder are converted automatically, for example HEIC to JPG.
+- **A terminal command.** `nashi convert --to jpg *.heic`
 
-**[Watch the 95-second screen recording](https://orkunisitmak.github.io/nashi-app/#demo)** · **[Türkçe demo](https://orkunisitmak.github.io/nashi-app/tr/#demo)** · [MP4](https://orkunisitmak.github.io/nashi-app/assets/showcase/nashi-demo.mp4?v=50e9219b2083)
-
-A real macOS 0.7.3 screen recording: drag files in Finder, use the wheel to convert to JPG, crop an image and trim a video with In/Out handles. Pauses and longer previews are shortened; retained actions play at normal speed. English and Turkish captions are available in the video player.
-
-| macOS · Home | macOS · Crop image |
+| Home | Crop |
 | :---: | :---: |
-| [![Nashi Mac Home with file selection and quick actions](docs/assets/showcase/mac-home.png)](docs/assets/showcase/mac-home.png) | [![Nashi Mac crop editor with a square selection and aspect ratio controls](docs/assets/showcase/mac-crop.png)](docs/assets/showcase/mac-crop.png) |
-| **macOS · Video trim** | **Windows · 0.7.5** |
-| [![Nashi video trim editor with In and Out handles and a selected range](docs/assets/showcase/mac-trim.png)](docs/assets/showcase/mac-trim.png) | [![Nashi native Windows 0.7.5 Home in the dark theme](docs/assets/showcase/windows-home-preview.png)](docs/assets/showcase/windows-home-preview.png) |
+| ![Home with two photos and the actions that fit them](docs/assets/linux/home.png) | ![Crop editor](docs/assets/linux/crop.png) |
 
-Windows screenshot: native UI test capture from the released 0.7.5 code, verified in [PR #1](https://github.com/orkunisitmak/nashi-app/pull/1). Demo files contain Nashi's own artwork; no personal files or account details are shown.
+## It takes your desktop's colors
 
-## Download and use
+The **Desktop** theme uses the colors of your Hyprland window border. If a script sets the border from your wallpaper, Nashi changes with it while it is running. Lightness is adjusted so text stays readable with any color. On other desktops it uses the accent color.
 
-- **[macOS ZIP · Apple Silicon, macOS 13+](https://github.com/orkunisitmak/nashi-app/releases/latest/download/Nashi-macOS-arm64.zip):** extract, move Nashi.app to your Applications folder and open it. The full macOS catalog has 27 tools, 46 input formats and 300 conversion routes.
-- **[Windows x64 ZIP](https://github.com/orkunisitmak/nashi-app/releases/latest/download/Nashi-Windows-x64.zip):** extract the entire archive into its own writable folder, then open Nashi.exe. No separate .NET install is required. Keep the folder together so portable updates can replace the app safely. [Windows features and differences](windows/README.md).
-- **Linux x64 (`Nashi-Linux-x64.tar.gz`):** extract the archive and run `Nashi/install.sh`, or open `Nashi/nashi` directly. No separate .NET install is required. It works on X11 and Wayland with GNOME, KDE Plasma, Xfce and other desktops. LibreOffice and Tesseract come from your distribution. [Linux install, setup and differences](linux/README.md). Drag files to the left screen edge (no key) or press `Meta+Space` while dragging to get the wheel anywhere on KDE Plasma.
+![The Desktop theme with blue, red, green and violet borders](docs/assets/linux/desktop-theme.png)
 
-### Install on Linux
+Four other themes are included: Classic, Glass, Frosted glass and Brutalist, each in light and dark.
 
-From a release archive (no .NET needed):
+| Themes in Settings | Brutalist |
+| :---: | :---: |
+| ![Theme cards in Settings](docs/assets/linux/settings.png) | ![The Brutalist theme](docs/assets/linux/brutalist.png) |
 
-```sh
-# Stops at the first failure, so a damaged or altered archive is never unpacked or run.
-sha256sum -c Nashi-Linux-x64.tar.gz.sha256 &&
-  tar -xzf Nashi-Linux-x64.tar.gz &&
-  Nashi/install.sh               # current user; use: sudo Nashi/install.sh --system for everyone
-```
+## Install
 
-From source (needs the [.NET 10 SDK](https://dotnet.microsoft.com/download)):
+There is no ready-made download yet, so you build it once. You need an x64 PC and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```sh
-git clone https://github.com/orkunisitmak/nashi-app.git
-cd nashi-app
+git clone https://github.com/Erdemina/nashi-linux.git
+cd nashi-linux
 scripts/build-linux.sh
 build/linux/Nashi/install.sh
 ```
 
-Nashi then appears in your applications menu and in Dolphin's right-click menu, and `nashi` works in a terminal. Office and OCR helpers come from your distribution, for example on Debian/Ubuntu: `sudo apt install libreoffice tesseract-ocr tesseract-ocr-tur`. **Finish setup** shows the right command for Fedora, Arch and openSUSE. To remove the app, run `~/.local/share/nashi-app/uninstall.sh`; your Library and settings are kept.
+This installs for your user only, without a password. `uninstall.sh` in the same folder removes the app and keeps your settings. On first start, **Finish setup** shows which optional helpers are missing (FFmpeg, LibreOffice, Tesseract) and how to add them.
 
-First launch guides you through **Finish setup → Download missing tools** for hash-verified downloads directly from upstream. Media and Office tools install in sequence; existing tools are kept, and cancelled or failed setup can be retried. **Tools ready** appears only when both groups are available. Core native image/PDF features work immediately. [Exact versions, hashes and licenses](docs/dependencies.md).
+### Hyprland
 
-These first public builds do not have Apple notarization or Windows Authenticode publisher signing. Your OS may require first-launch approval; consult [Apple's guidance](https://support.apple.com/en-us/102445). Nashi does not disable system security settings. Official release assets include SHA-256 checksums. A CI artifact alone is not an official signed update.
+Add this to your Lua config (Hyprland 0.55 or newer):
 
-### Manually installed media tools
-
-Nashi also detects tools installed through MacPorts (`/opt/local/bin`)
-and Deno installed in the user's home directory (`~/.deno/bin/deno`).
-Existing installations can be used without creating symbolic links.
-
-## Shortcuts
-
-On macOS, hold **Shift** while dragging in Finder for conversion, **Command** for tools or **Control** for file actions. **Control–Shift–D** downloads a copied public link. Drag modifiers are customizable. On Windows, use **Ctrl+O** to choose files, **Ctrl+V** to import copied files/text/images, and **Ctrl+Space** for the tools and conversion wheel. **Ctrl+2** opens Library; **Ctrl+F** searches it. Normal paste inside text fields is preserved. Home and Library share the Mac color palette, rounded cards and gold actions, with System/Light/Dark appearance.
-
-Supported media editors use **Space** for play/pause, **Left/Right** to seek one second and **I/O** to mark a range. Crop uses drag, **Shift** for aspect lock and **Enter** to save. The [English](https://orkunisitmak.github.io/nashi-app/#shortcuts) and [Turkish](https://orkunisitmak.github.io/nashi-app/tr/#shortcuts) pages contain the complete macOS shortcut sheet; the [Windows guide](windows/README.md) lists its available controls.
-
-## Build
-
-For macOS: Apple Silicon, macOS 13+ and Xcode/Swift 6.
-
-```sh
-scripts/setup-exiftool.sh
-swift build --product Nashi
-swift test --filter NashiUpdatesTests
-scripts/build-app.sh release
+```lua
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("nashi press gesture"), { description = "Nashi wheel" })
+hl.on("hyprland.start", function() hl.exec_cmd("nashi --background") end)
 ```
 
-The public app is written to `build/Nashi.app`. Large runtimes are installed through its setup screen. Source builds use an ad-hoc signature unless you provide your own ignored signing profile. Signing private keys are never distributed. [Windows build instructions](windows/README.md).
+Nashi sets its own window rules, so dialogs float and your layout stays where it is. A Dolphin window that was open before Nashi started has to be opened again for hovering to work.
 
-## Discover file capabilities from the terminal
+### Other desktops
 
-`nashi-cli` is a separate product of the same package. `swift build --product nashi-cli` writes the executable to `.build/debug/nashi-cli`. Its `capabilities` command lists the conversion destinations and tools Nashi's wheel offers for a format. It takes a format name, not a file, and reads nothing from disk:
+| Desktop | How it runs |
+| --- | --- |
+| Hyprland | Native Wayland windows, wheel, hovering and border colors |
+| KDE Plasma | XWayland windows, system-wide shortcuts, wheel while dragging |
+| Sway and other wlroots compositors | XWayland windows, wheel through your own key binding |
+| GNOME, Xfce, Cinnamon, X11 | The app window with its own wheel; no wheel over other apps on GNOME Wayland |
 
-```sh
-swift build --product nashi-cli
-.build/debug/nashi-cli capabilities jpg
-.build/debug/nashi-cli capabilities .JPEG
-.build/debug/nashi-cli capabilities png --multiple
-```
+The [full guide](linux/README.md) covers shortcuts, the hot edge, watched folders, the terminal commands and Sway.
 
-The result is JSON with the normalized `format`, `destinations`, `tools` and the `multiple` flag. `--multiple` describes a selection of two or more files of that format, where the available tools differ. An unknown format is an error. `nashi-cli catalog` returns the complete conversion matrix.
+## Credits
 
-For Linux, you need the .NET 10 SDK: `scripts/build-linux.sh` writes `build/linux/Nashi` and `build/linux/Nashi-Linux-x64.tar.gz`, and `build/linux/Nashi/nashi --self-test` checks real exports without a display. [Linux build and verification](linux/README.md#build-and-verify).
+- **[Nashi](https://github.com/orkunisitmak/nashi-app)** by Orkun Işıtmak and contributors: the app, its engine, design and artwork. Use the original for macOS and Windows.
+- **[Oktay Yavuz](https://github.com/oktayyavuz)** wrote the Linux app this fork is built on ([PR #782](https://github.com/orkunisitmak/nashi-app/pull/782)). The full commit history is kept.
+- **[Erdemina](https://github.com/Erdemina)**: Hyprland support, hovering, the Desktop theme and upkeep of this fork.
+- Nashi's wheel is inspired by [Tangerine](https://tangerineformac.com/).
 
-## Privacy and updates
-
-Conversion/editing run locally. Web downloads contact the selected media site. No analytics, cloud account or browser-cookie import is built in. Official releases update through this public repository without a GitHub account or token. macOS verifies the signed feed and archive; Windows verifies the archive signature and version before replacement. Active operations finish or cancel before the app exits for an update. Portable Windows updates retain the previous folder as a recoverable backup.
-
-## License and acknowledgments
-
-Nashi's original source is [MIT](LICENSE). Vendored libraries and external tools retain their own licenses; see [macOS notices](Resources/THIRD-PARTY-NOTICES.txt), [Windows notices](windows/THIRD-PARTY-NOTICES.txt) and [runtime setup](docs/dependencies.md). No purchase flow or reference-app account is required.
+[MIT license](LICENSE). Bundled components keep [their own licenses](Resources/THIRD-PARTY-NOTICES.txt).
