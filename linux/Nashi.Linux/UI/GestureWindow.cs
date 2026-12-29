@@ -45,7 +45,7 @@ public sealed class GestureWindow:Window
     public GestureWindow(MainWindow main,Screen screen,string? fixedMode,Action closeAll,string[]? presetFiles=null)
     {
         this.main=main;settings=main.LinuxSettings;startMode=fixedMode??settings.FirstWheel;this.closeAll=closeAll;Area=screen.Bounds;
-        Title="Nashi gesture";WindowDecorations=WindowDecorations.None;Topmost=true;ShowInTaskbar=false;CanResize=false;
+        Title=Hyprland.LayerTitle(screen.DisplayName);WindowDecorations=WindowDecorations.None;Topmost=true;ShowInTaskbar=false;CanResize=false;ShowActivated=presetFiles is not null||!Hyprland.Running;
         TransparencyLevelHint=[WindowTransparencyLevel.Transparent];Background=Brushes.Transparent;
         WindowStartupLocation=WindowStartupLocation.Manual;Position=screen.Bounds.Position;Width=screen.Bounds.Width/screen.Scaling;Height=screen.Bounds.Height/screen.Scaling;
         // A faint veil: it shows the layer is listening, and a non-null background is needed for drops.
@@ -79,11 +79,11 @@ public sealed class GestureWindow:Window
         nudge.Tick+=(_,_)=>{nudge.Stop();if(!closed&&origin is null&&!clickMode){main.HideNativeOverlay();var paste=settings.Shortcuts.GetValueOrDefault("clipboard","");SetHint(L10n.T("The drag didn't reach Nashi.")+"\n"+L10n.T("Drop the files, press Ctrl+C on them, then")+" "+(paste.Length>0?paste:"Ctrl+V")+".");}};
         Opened+=(_,_)=>
         {
-            Log($"layer opened on {screen.Bounds} mode={startMode}");
+            Log($"layer opened on {screen.DisplayName} {screen.Bounds} mode={startMode}");
             // With a drag, nothing shows until it arrives: the wheel then opens under the pointer.
             if(presetFiles is {Length:>0}){files=presetFiles;origin=new(Width/2,Height/2);clickMode=true;ShowWheel(startMode);}
             else{idle.Start();nudge.Start();}
-            Activate();
+            if(presetFiles is not null||!Hyprland.Running)Activate();
         };
     }
     /// The shortcut again: the next wheel that has something for these files.
@@ -107,7 +107,7 @@ public sealed class GestureWindow:Window
     {
         idle.Stop();nudge.Stop();files=paths;clickMode=true;origin=at is {} p?this.PointToClient(p):new Point(Width/2,Height/2);
         var ids=Order.Select(o=>o.Id).ToList();var first=Enumerable.Range(0,ids.Count).Select(i=>ids[(ids.IndexOf(startMode)+i)%ids.Count]).FirstOrDefault(Fits)??startMode;
-        ShowWheel(first);Activate();
+        ShowWheel(first);Activate();if(Title is {} title)Hyprland.FocusLayer(title);
     }
     /// A short note near the pointer, then the layer goes.
     internal void ShowNote(string text,PixelPoint? at)

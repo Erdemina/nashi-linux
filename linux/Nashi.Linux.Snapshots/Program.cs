@@ -215,6 +215,12 @@ bool WheelOpen(Window w)=>w.GetVisualDescendants().OfType<WheelOverlay>().Any(o=
         Expect($"Wallpaper copies ({(offered?"offered":"not offered: no plasma-apply-wallpaperimage or GNOME")}, {kept} kept, {Path.GetExtension(converted)})",(offered||!Wallpaper.Supported)&&converted.EndsWith(".png")&&File.Exists(converted)&&kept==5&&Path.GetDirectoryName(converted)==Wallpaper.Folder);
     }
     Expect("Hyprland's pointer reply is read, anything else is refused",Hyprland.ParseCursor("5517, -40") is (5517,-40)&&Hyprland.ParseCursor("unknown request") is null&&Hyprland.ParseCursor(null) is null);
+    {
+        // The layout of a laptop with a second screen on its left: XWayland counts both from 0,0 instead.
+        var monitors=Hyprland.ParseMonitors("""[{"name":"eDP-1","x":5517,"y":3771,"width":1920,"height":1200,"scale":1.0,"transform":0},{"name":"DVI-I-1","x":3917,"y":3767,"width":3200,"height":2000,"scale":2.0,"transform":0}]""");
+        (string?,PixelRect)[] screens=[("eDP-1",new(0,0,1920,1200)),("DVI-I-1",new(1920,0,1600,1000))];
+        Expect("Hyprland positions reach the right XWayland monitor",Hyprland.ToX(monitors,screens,5617,3871)==new PixelPoint(100,100)&&Hyprland.ToX(monitors,screens,3917+800,3767+500)==new PixelPoint(1920+800,500)&&Hyprland.ToX(monitors,screens,0,0) is null&&Hyprland.ParseMonitors("unknown request").Count==0);
+    }
     // Single instance without XDG_RUNTIME_DIR: a folder in the temp dir is used only when it is private.
     {
         var runtime=Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");var tmp=Environment.GetEnvironmentVariable("TMPDIR");

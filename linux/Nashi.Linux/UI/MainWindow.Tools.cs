@@ -177,6 +177,7 @@ public sealed partial class MainWindow
                     if(preferences.Value.FloatBehavior=="addToExisting"&&shelves.LastOrDefault(s=>s.IsVisible) is {} existing){existing.Add(paths);existing.Activate();break;}
                     var shelf=new FloatShelf(paths,this);shelves.Add(shelf);shelf.Closed+=(_,_)=>shelves.Remove(shelf);shelf.Show();break;
                 case "phone":await SendToPhoneAsync(paths);break;
+                case "localsend":SendWithLocalSend(paths);break;
                 case "move":await RunAsync((destination,p,t)=>FileMove.MoveAsync(paths,destination,p,t),"Move");files.Clear();break;
             }
         }

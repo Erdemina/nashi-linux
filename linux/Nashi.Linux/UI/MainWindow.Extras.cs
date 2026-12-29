@@ -32,7 +32,12 @@ public sealed partial class MainWindow
         if(!HasMedia){await OfferMediaSetup();return;}
         await RunAsync((destination,p,t)=>new MediaEngine(tools.Executable("ffmpeg"),tools.Executable("ffprobe")).ToolAsync("compress",inputs,destination,new MediaOptions{Quality=.8,TargetBytes=kilobytes*1024L},p,t),title);
     }
-    internal static IEnumerable<ToolChoice> ExtraActions(){if(KdeConnect is not null)yield return new("phone","Send to Phone","📱");}
+    internal static string? LocalSend=>LinuxShell.FindInPath("localsend")??LinuxShell.FindInPath("localsend_app");
+    internal static IEnumerable<ToolChoice> ExtraActions()
+    {
+        if(KdeConnect is not null)yield return new("phone","Send to Phone","📱");
+        if(LocalSend is not null)yield return new("localsend","LocalSend","⇪");
+    }
 
     /// Recognizes the text in images (and PDF pages) with Tesseract and puts it on the clipboard.
     private async Task CopyTextAsync(IReadOnlyList<string> inputs)
@@ -76,6 +81,12 @@ public sealed partial class MainWindow
             Record("Rename",renamed);SetStatus(L10n.T($"Renamed {renamed.Count} {(renamed.Count==1?"file":"files")}."));
         }
         catch(Exception error)when(error is IOException or UnauthorizedAccessException){await Dialogs.Message(this,"Rename",L10n.T(error.Message));}
+    }
+    /// Opens LocalSend with these files selected; the nearby devices are listed and chosen there.
+    private void SendWithLocalSend(IReadOnlyList<string> paths)
+    {
+        if(LocalSend is not {} app)return;
+        LinuxShell.Launch(app,paths.Select(Path.GetFullPath).ToArray());SetStatus("Choose a nearby device in LocalSend.");
     }
     /// Sends files to a phone paired in KDE Connect (Linux's answer to the Windows share sheet).
     private async Task SendToPhoneAsync(IReadOnlyList<string> paths)

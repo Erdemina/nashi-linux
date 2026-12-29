@@ -97,8 +97,8 @@ public sealed partial class MainWindow
             // Pressed again while the layer is up: step to the next wheel (or jump to the named one) in place.
             case "gesture" when OpenLayers() is {Count:>0} open:foreach(var layer in open)layer.NextWheel();break;
             case "convert" or "tools" or "actions" when OpenLayers() is {Count:>0} open:foreach(var layer in open)layer.SwitchTo(id);break;
-            case "gesture":_=Ui.Guard(GestureOrSelectionAsync);break;
-            case "convert" or "tools" or "actions":StartGesture(id);break;
+            case "gesture":_=Ui.Guard(()=>GestureOrSelectionAsync(null));break;
+            case "convert" or "tools" or "actions":_=Ui.Guard(()=>GestureOrSelectionAsync(id));break;
             case "clipboard":_=Ui.Guard(ClipboardWheelAsync);break;
             case "capture":_=Ui.Guard(CaptureAsync);break;
             case "open":Bring();break;
@@ -108,8 +108,9 @@ public sealed partial class MainWindow
     internal void StartGesture(string? fixedMode,string[]? presetFiles=null)
     {
         CloseGestures();if(busy){Bring();SetStatus("Finish the current operation first.");return;}
-        Hyprland.PrepareGestureLayer();
         var screens=presetFiles is null?Screens.All.ToList():[Screens.Primary??Screens.All[0]];
+        hyprMonitors=Hyprland.Monitors();
+        Hyprland.PrepareGestureLayers(hyprMonitors,presetFiles is null);
         foreach(var screen in screens){var layer=new GestureWindow(this,screen,fixedMode,CloseGestures,presetFiles);gestures.Add(layer);
             // While dragging, make the layer a dock: KWin keeps Show Desktop on for docks (notifications and normal windows end it), so a drag from the desktop does not bring every window back.
             if(presetFiles is null)Platform.X11WindowType.Set(layer,"dock");
@@ -137,12 +138,12 @@ public sealed partial class MainWindow
     private List<GestureWindow> OpenLayers()=>gestures.Where(g=>g.IsVisible).ToList();
     /// The gesture shortcut. During a drag the wheel follows the drag; without one, it opens where the
     /// pointer is for the files selected in Dolphin (or copied with Ctrl+C in the last two minutes).
-    private async Task GestureOrSelectionAsync()
+    private async Task GestureOrSelectionAsync(string? fixedMode)
     {
         var native=Wayland();
         // Ask Dolphin first, before the layer appears and focus could move.
         var dolphin=native is {CanReadSelection:true}?DolphinSelection.ActiveWindowAsync():Task.FromResult<(string,string)?>(null);
-        StartGesture(null);if(native is null)return;
+        StartGesture(fixedMode);if(native is null)return;
         var started=gestures.ToList();
         // A drag already under way reaches the layer within a frame or two.
         for(var n=0;n<12;n++){await Task.Delay(25);if(!started.Any(g=>g.IsVisible)||started.Any(g=>g.HasDrag))return;}
@@ -159,7 +160,8 @@ public sealed partial class MainWindow
     private GestureWindow? nativeLayer;
     /// Wayland gives logical pixels; XWayland windows use them as is unless KWin scales XWayland apps.
     private static readonly double XScale=LinuxShell.XwaylandScale();
-    private static PixelPoint XPixels(double x,double y)=>new((int)Math.Round(x*XScale),(int)Math.Round(y*XScale));
+    private IReadOnlyList<Hyprland.Monitor> hyprMonitors=[];
+    private PixelPoint XPixels(double x,double y)=>hyprMonitors.Count>0&&Hyprland.ToX(hyprMonitors,Screens.All.Select(s=>(s.DisplayName,s.Bounds)),x,y) is {} mapped?mapped:new((int)Math.Round(x*XScale),(int)Math.Round(y*XScale));
     /// The drag reached one layer: the others (other monitors) stop their no-drag timers.
     internal void DragArrived(){foreach(var layer in gestures)layer.Quiet();}
     internal void CloseGestures(){wayland?.Hide();nativeLayer=null;foreach(var layer in gestures.ToList())layer.Close();gestures.Clear();}
@@ -216,7 +218,7 @@ public sealed partial class MainWindow
     internal async Task RunGesture(string[] paths,ToolChoice choice)
     {
         files.Clear();Add(paths);
-        if(choice.Id is "open" or "reveal" or "copy" or "copyPath" or "terminal" or "float" or "phone"){await PerformFileAction(choice.Id,paths);return;}
+        if(choice.Id is "open" or "reveal" or "copy" or "copyPath" or "terminal" or "float" or "phone" or "localsend"){await PerformFileAction(choice.Id,paths);return;}
         if(choice.Id=="copyText"){await CopyTextAsync(paths);return;}
         if(choice.Id=="wallpaper"){await SetWallpaperAsync(paths[0]);return;}
         if(FileActionChoices().Any(a=>a.Id==choice.Id)){Bring();await PerformFileAction(choice.Id,paths);return;}

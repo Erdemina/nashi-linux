@@ -243,6 +243,7 @@
  "Write each range as start-end.": "Her aralığı başlangıç-bitiş olarak yaz.",
  "and move ←  →  ↑ to pick a wheel.": "ve çark seçmek için ←  →  ↑ yönüne çek.",
  "lowercase": "küçük harf",
+ "Choose a nearby device in LocalSend.": "LocalSend'de yakındaki bir cihazı seç.",
  "These keys register themselves on KDE Plasma only. On Hyprland, Sway and other desktops, bind a key to \"nashi press gesture\" in the desktop's own settings.": "Bu tuşlar yalnızca KDE Plasma'da kendiliğinden kaydolur. Hyprland, Sway ve diğer masaüstlerinde, masaüstünün kendi ayarında bir tuşu \"nashi press gesture\" komutuna bağla.",
  "−16 suits podcasts and music; −23 is the EBU broadcast level.": "−16 podcast ve müzik için uygundur; −23 EBU yayın seviyesidir."
 }

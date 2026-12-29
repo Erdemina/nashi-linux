@@ -40,6 +40,8 @@ public static class LinuxShell
         // Drain and reap in the background so no zombie or blocked pipe is left behind.
         _=Task.Run(async()=>{try{await process.StandardOutput.ReadToEndAsync();await process.StandardError.ReadToEndAsync();await process.WaitForExitAsync();}finally{process.Dispose();}});
     }
+    /// Starts another desktop app with these arguments.
+    public static void Launch(string executable,string[] arguments)=>Start(executable,arguments);
     /// Opens a file, folder or http(s) link with the user's default application.
     public static void Open(string target)
     {
