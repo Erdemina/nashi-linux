@@ -4,9 +4,7 @@ Nashi for Linux is a native desktop app built with [Avalonia](https://avaloniaui
 
 ## Install
 
-These steps are for a release archive. This fork has no release yet: [build it](#build-and-verify) first, then start at step 3 with `build/linux/Nashi/install.sh`.
-
-1. Download `Nashi-Linux-x64.tar.gz` and its `.sha256`, then check the archive: `sha256sum -c Nashi-Linux-x64.tar.gz.sha256`.
+1. From [Releases](https://github.com/Erdemina/nashi-linux/releases), download `Nashi-Linux-x64.tar.gz` and its `.sha256`, then check the archive: `sha256sum -c Nashi-Linux-x64.tar.gz.sha256`.
 2. Extract it: `tar -xzf Nashi-Linux-x64.tar.gz`.
 3. Run `Nashi/install.sh` for your user only (no administrator password), or `sudo Nashi/install.sh --system` for every user (installs to `/opt/nashi`).
 

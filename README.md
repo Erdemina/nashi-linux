@@ -36,7 +36,17 @@ Four other themes are included: Classic, Glass, Frosted glass and Brutalist, eac
 
 ## Install
 
-There is no ready-made download yet, so you build it once. You need an x64 PC and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+Download the [latest beta](https://github.com/Erdemina/nashi-linux/releases) for x64 PCs. You don't need .NET.
+
+```sh
+curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.1.0-beta/Nashi-Linux-x64.tar.gz
+curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.1.0-beta/Nashi-Linux-x64.tar.gz.sha256
+sha256sum -c Nashi-Linux-x64.tar.gz.sha256 && tar -xzf Nashi-Linux-x64.tar.gz && Nashi/install.sh
+```
+
+This installs for your user only, without a password. `uninstall.sh` in the same folder removes the app and keeps your settings. On first start, **Finish setup** shows which optional helpers are missing (FFmpeg, LibreOffice, Tesseract) and how to add them.
+
+To build it yourself instead, you need the [.NET 10 SDK](https://dotnet.microsoft.com/download):
 
 ```sh
 git clone https://github.com/Erdemina/nashi-linux.git
@@ -44,8 +54,6 @@ cd nashi-linux
 scripts/build-linux.sh
 build/linux/Nashi/install.sh
 ```
-
-This installs for your user only, without a password. `uninstall.sh` in the same folder removes the app and keeps your settings. On first start, **Finish setup** shows which optional helpers are missing (FFmpeg, LibreOffice, Tesseract) and how to add them.
 
 ### Hyprland
 

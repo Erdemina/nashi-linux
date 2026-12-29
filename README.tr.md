@@ -32,7 +32,17 @@ Dört tema daha var: Classic, Glass, Frosted glass ve Brutalist. Hepsinin açık
 
 ## Kurulum
 
-Henüz hazır indirme yok, bir kez derlemen gerekiyor. x64 bir bilgisayar ve [.NET 10 SDK](https://dotnet.microsoft.com/download) gerekir.
+x64 bilgisayarlar için [son betayı](https://github.com/Erdemina/nashi-linux/releases) indir. .NET gerekmez.
+
+```sh
+curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.1.0-beta/Nashi-Linux-x64.tar.gz
+curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.1.0-beta/Nashi-Linux-x64.tar.gz.sha256
+sha256sum -c Nashi-Linux-x64.tar.gz.sha256 && tar -xzf Nashi-Linux-x64.tar.gz && Nashi/install.sh
+```
+
+Yalnız senin kullanıcına kurulur, parola istemez. Aynı klasördeki `uninstall.sh` uygulamayı kaldırır, ayarlarını bırakır. İlk açılışta **Kurulumu tamamla** bölümü eksik yardımcıları (FFmpeg, LibreOffice, Tesseract) ve nasıl ekleneceğini gösterir.
+
+Kendin derlemek istersen [.NET 10 SDK](https://dotnet.microsoft.com/download) gerekir:
 
 ```sh
 git clone https://github.com/Erdemina/nashi-linux.git
@@ -40,8 +50,6 @@ cd nashi-linux
 scripts/build-linux.sh
 build/linux/Nashi/install.sh
 ```
-
-Yalnız senin kullanıcına kurulur, parola istemez. Aynı klasördeki `uninstall.sh` uygulamayı kaldırır, ayarlarını bırakır. İlk açılışta **Kurulumu tamamla** bölümü eksik yardımcıları (FFmpeg, LibreOffice, Tesseract) ve nasıl ekleneceğini gösterir.
 
 ### Hyprland
 
