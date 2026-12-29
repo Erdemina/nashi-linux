@@ -132,6 +132,8 @@ public sealed partial class MainWindow
         wayland.Left+=()=>Dispatcher.UIThread.Post(()=>Layer()?.DragLeft());
         wayland.EdgeEntered+=(_,_)=>Dispatcher.UIThread.Post(()=>{if(gestures.Count==0&&!busy){GestureWindow.Log("hot edge");StartGesture("modes");}});
         wayland.Dropped+=(uris,x,y)=>Dispatcher.UIThread.Post(()=>{wayland.Hide();Layer()?.ExternalDrop(uris,XPixels(x,y));});
+        // Connects to D-Bus now, so the first press of the shortcut is as quick as the next ones.
+        if(wayland.CanReadSelection)_=DolphinSelection.ActiveWindowAsync();
         GestureWindow.Log("native Wayland drop target ready");return wayland;
     }
     internal IReadOnlyList<GestureWindow> Gestures=>gestures;
@@ -145,8 +147,9 @@ public sealed partial class MainWindow
         var dolphin=native is {CanReadSelection:true}?DolphinSelection.ActiveWindowAsync():Task.FromResult<(string,string)?>(null);
         StartGesture(fixedMode);if(native is null)return;
         var started=gestures.ToList();
-        // A drag already under way reaches the layer within a frame or two.
-        for(var n=0;n<12;n++){await Task.Delay(25);if(!started.Any(g=>g.IsVisible)||started.Any(g=>g.HasDrag))return;}
+        // A drag already under way reaches the layer within a frame or two. Without one the compositor gives the
+        // overlay the pointer instead (never during a drag), so there is nothing left to wait for.
+        for(var n=0;n<30&&native.PointerPosition is null;n++){await Task.Delay(10);if(!started.Any(g=>g.IsVisible)||started.Any(g=>g.HasDrag))return;}
         var files=await DolphinSelection.FilesAsync(native,await dolphin);
         if(!started.Any(g=>g.IsVisible)||started.Any(g=>g.HasDrag))return;
         var at=native.PointerPosition is {} p?XPixels(p.X,p.Y):(PixelPoint?)null;

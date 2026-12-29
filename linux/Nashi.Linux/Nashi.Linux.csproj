@@ -9,6 +9,8 @@
     <SelfContained>true</SelfContained>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <PublishSingleFile>false</PublishSingleFile>
+    <!-- Compiled ahead of time, so "nashi press" and the first wheel after login do not wait for the JIT. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
     <ApplicationIcon />
