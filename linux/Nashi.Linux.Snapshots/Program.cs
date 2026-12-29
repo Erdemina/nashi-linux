@@ -221,6 +221,30 @@ bool WheelOpen(Window w)=>w.GetVisualDescendants().OfType<WheelOverlay>().Any(o=
         (string?,PixelRect)[] screens=[("eDP-1",new(0,0,1920,1200)),("DVI-I-1",new(1920,0,1600,1000))];
         Expect("Hyprland positions reach the right XWayland monitor",Hyprland.ToX(monitors,screens,5617,3871)==new PixelPoint(100,100)&&Hyprland.ToX(monitors,screens,3917+800,3767+500)==new PixelPoint(1920+800,500)&&Hyprland.ToX(monitors,screens,0,0) is null&&Hyprland.ParseMonitors("unknown request").Count==0);
     }
+    // Every label stays inside its petal: all formats, both languages, all wheel sizes, with the longest extras.
+    {
+        var scale=PetalWheel.Scale;var language=L10n.Language;var outside=new SortedSet<string>();var small=new SortedSet<string>();var count=0;
+        foreach(var lang in new[]{"en","tr"})foreach(var size in new[]{.85,1,1.4})
+        {
+            L10n.Language=lang;PetalWheel.Scale=size;
+            foreach(var ext in Nashi.Core.FeatureCatalog.Conversions.Keys)foreach(var many in new[]{false,true})
+            {
+                string[] paths=many?["a."+ext,"b."+ext]:["a."+ext];
+                var tools=w.ChoicesFor(paths,"tools").Where(c=>c.Symbol!="↻"&&c.Id!="wallpaper").ToList();
+                if(!many&&Nashi.Core.FeatureCatalog.IsImage(paths[0]))tools.Add(new("wallpaper","Set as Wallpaper","◩"));
+                if(Nashi.Core.FeatureCatalog.IsVideo(paths[0]))tools.AddRange([new("fit:discord","Fit for Discord","⇩"),new("fit:whatsapp","Fit for WhatsApp","⇩")]);
+                IReadOnlyList<ToolChoice> repeated=[new("x",L10n.T("Again")+": "+L10n.T("Convert to JPG"),"↻"),..tools];
+                foreach(var list in new[]{tools,repeated,w.ChoicesFor(paths,"convert"),w.ChoicesFor(paths,"actions")})
+                {
+                    if(list.Count==0)continue;var sized=new PetalWheel(380){Items=list};
+                    for(var n=0;n<list.Count;n++){count++;var layout=sized.Layout(n);var name=$"{lang} ×{size} {L10n.T(list[n].Title)} ({list.Count})";if(!layout.Fits)outside.Add(name);else if(layout.FontSize<8.5)small.Add(name+" "+layout.FontSize);}
+                }
+            }
+        }
+        PetalWheel.Scale=scale;L10n.Language=language;
+        if(small.Count>0)Console.WriteLine("  note  small labels: "+string.Join(", ",small));
+        Expect($"Wheel labels stay inside their petals ({count} checked{(outside.Count>0?"; outside: "+string.Join(", ",outside):"")})",count>1000&&outside.Count==0);
+    }
     // Single instance without XDG_RUNTIME_DIR: a folder in the temp dir is used only when it is private.
     {
         var runtime=Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");var tmp=Environment.GetEnvironmentVariable("TMPDIR");

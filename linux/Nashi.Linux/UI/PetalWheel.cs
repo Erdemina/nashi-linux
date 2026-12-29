@@ -70,14 +70,9 @@ public sealed class PetalWheel:Control
         for(var n=0;n<items.Count;n++)
         {
             var chosen=n==selected;context.DrawGeometry(chosen?gold:surface,stroke,Petal(n));
-            var (symbol,label)=(items[n].Symbol,L10n.T(items[n].Title));var at=Label(n);var color=chosen?goldInk:ink;
-            var compact=items.Count>10;var width=Math.Max(44,Math.Min(96,(Radius-Inner)*1.05*(items.Count>6?.9:1)));
-            var text=new FormattedText(label,CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,new Typeface(FontFamily.Default,FontStyle.Normal,chosen?FontWeight.Bold:FontWeight.SemiBold),compact?10.5:12,color){MaxTextWidth=width,MaxLineCount=2,TextAlignment=TextAlignment.Center,Trimming=TextTrimming.CharacterEllipsis};
-            var showSymbol=!string.IsNullOrEmpty(symbol)&&symbol!="↗";
-            var icon=showSymbol?new FormattedText(symbol,CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,new Typeface(FontFamily.Default),compact?13:15,color){TextAlignment=TextAlignment.Center,MaxTextWidth=width}:null;
-            var total=text.Height+(icon is null?0:icon.Height+1);var top=at.Y-total/2;
-            if(icon is not null){context.DrawText(icon,new Point(at.X-width/2,top));top+=icon.Height+1;}
-            context.DrawText(text,new Point(at.X-width/2,top));
+            var color=chosen?goldInk:ink;var layout=Layout(n);
+            if(layout.Icon is {} spot){var icon=Text(items[n].Symbol,layout.IconSize,FontWeight.Normal,color);context.DrawText(icon,new Point(spot.Center.X-icon.Width/2,spot.Center.Y-icon.Height/2));}
+            foreach(var (words,box) in layout.Lines){var text=Text(words,layout.FontSize,chosen?FontWeight.Bold:FontWeight.SemiBold,color);context.DrawText(text,new Point(box.Center.X-text.Width/2,box.Center.Y-text.Height/2));}
         }
         // Centre disc with the highlighted name (or the wheel's own title).
         context.DrawEllipse(surface,stroke,Center,Inner-4,Inner-4);
@@ -87,6 +82,62 @@ public sealed class PetalWheel:Control
             var center=new FormattedText(title,CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,new Typeface(FontFamily.Default,FontStyle.Normal,FontWeight.Bold),13,SelectedItem is null?muted:ink){MaxTextWidth=(Inner-10)*1.8,MaxLineCount=3,TextAlignment=TextAlignment.Center,Trimming=TextTrimming.CharacterEllipsis};
             context.DrawText(center,new Point(Center.X-center.MaxTextWidth/2,Center.Y-center.Height/2));
         }
+    }
+    private static FormattedText Text(string text,double size,FontWeight weight,IBrush? color=null)=>new(text,CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,new Typeface(FontFamily.Default,FontStyle.Normal,weight),size,color);
+    /// A petal's icon and label lines, placed. Fits is false only when no size down to 6.5 stays inside the petal.
+    internal sealed record PetalLayout((string Words,Rect Box)[] Lines,Rect? Icon,double IconSize,double FontSize,bool Fits);
+    private readonly Dictionary<int,PetalLayout> layouts=[];private (double Size,string Labels) laidOut;
+    /// Like macOS (WheelLabelLayout.swift): whole words wrap onto as many lines as needed, and other
+    /// positions along the petal are tried before the font gets smaller. Nothing is cut off.
+    internal PetalLayout Layout(int index)
+    {
+        var key=(Size,string.Join('\n',items.Select(i=>i.Symbol+L10n.T(i.Title))));if(key!=laidOut){laidOut=key;layouts.Clear();}
+        if(layouts.TryGetValue(index,out var known))return known;
+        var item=items[index];var words=L10n.T(item.Title).Split(' ',StringSplitOptions.RemoveEmptyEntries);var compact=items.Count>10;var icon=!string.IsNullOrEmpty(item.Symbol)&&item.Symbol!="↗";
+        var iconSize=compact?13d:15d;var angle=Middle(index)*Math.PI/180;var home=Label(index)-Center;var distance=Math.Sqrt(home.X*home.X+home.Y*home.Y);
+        double[] shifts=[0,4,-4,8,-8,12,-12,16,-16,20,-20,24,28,32];PetalLayout? last=null;
+        for(var size=compact?10.5:12;size>=6.5;size-=.5)
+        {
+            // Measured in bold, the widest it is drawn, so choosing a petal never moves its label.
+            double Width(string text)=>Text(text,size,FontWeight.Bold).Width;
+            foreach(var lines in Wraps(words,Width))
+                foreach(var shift in shifts)
+                {
+                    var r=distance+shift;var at=new Point(Center.X+r*Math.Cos(angle),Center.Y+r*Math.Sin(angle));
+                    var step=size*1.2;var iconHeight=icon?iconSize+3:0;var top=at.Y-(iconHeight+lines.Count*step)/2;
+                    Rect? iconBox=icon?new Rect(at.X-iconSize/2,top,iconSize,iconSize):null;
+                    var placed=lines.Select((line,n)=>{var width=Width(line);return(line,new Rect(at.X-width/2,top+iconHeight+n*step,width,step));}).ToArray();
+                    var fits=placed.All(l=>Inside(index,l.Item2))&&(iconBox is not {} box||Inside(index,box));
+                    var layout=new PetalLayout(placed,iconBox,iconSize,size,fits);if(fits)return layouts[index]=layout;
+                    if(shift==0)last=layout;
+                }
+        }
+        return layouts[index]=last??new([],null,iconSize,7,words.Length==0);
+    }
+    /// The ways to break the label between words: fewest lines first, and the most even break of each.
+    private static List<List<string>> Wraps(string[] words,Func<string,double> width)
+    {
+        var all=new List<List<string>>();
+        for(var mask=0;mask<1<<Math.Min(8,Math.Max(0,words.Length-1));mask++)
+        {
+            var lines=new List<string>();var line=words.Length>0?words[0]:"";
+            for(var n=1;n<words.Length;n++)if(n<=8&&(mask>>(n-1)&1)==1){lines.Add(line);line=words[n];}else line+=" "+words[n];
+            if(line.Length>0)lines.Add(line);if(lines.Count is >0 and <=4)all.Add(lines);
+        }
+        return all.OrderBy(l=>l.Count).ThenBy(l=>l.Max(width)).ToList();
+    }
+    /// The whole box lies in the petal, a little away from its edges.
+    private bool Inside(int index,Rect box)
+    {
+        const double pad=3;var middle=Middle(index)*Math.PI/180;var half=Delta/2*Math.PI/180;
+        bool Holds(double x,double y)
+        {
+            double dx=x-Center.X,dy=y-Center.Y;var r=Math.Sqrt(dx*dx+dy*dy);if(r<Inner+pad||r>Radius-pad)return false;if(items.Count==1)return true;
+            var off=Math.Abs(Math.IEEERemainder(Math.Atan2(dy,dx)-middle,2*Math.PI));
+            return off<half&&(half-off>=Math.PI/2||r*Math.Sin(half-off)>=pad);
+        }
+        for(var n=0;n<=8;n++){double x=box.X+box.Width*n/8,y=box.Y+box.Height*n/8;if(!Holds(x,box.Top)||!Holds(x,box.Bottom)||!Holds(box.Left,y)||!Holds(box.Right,y))return false;}
+        return true;
     }
     /// The label's spot: the centroid of the annular sector, as macOS computes it.
     private Point Label(int index)
