@@ -50,7 +50,7 @@ scripts/build-linux.sh
 build/linux/Nashi/install.sh
 ```
 
-Nashi then appears in your applications menu and under **Open With**, and `nashi` works in a terminal. Office and OCR helpers come from your distribution, for example on Debian/Ubuntu: `sudo apt install libreoffice tesseract-ocr tesseract-ocr-tur`. **Finish setup** shows the right command for Fedora, Arch and openSUSE. To remove the app, run `~/.local/share/nashi-app/uninstall.sh`; your Library and settings are kept.
+Nashi then appears in your applications menu and in Dolphin's right-click menu, and `nashi` works in a terminal. Office and OCR helpers come from your distribution, for example on Debian/Ubuntu: `sudo apt install libreoffice tesseract-ocr tesseract-ocr-tur`. **Finish setup** shows the right command for Fedora, Arch and openSUSE. To remove the app, run `~/.local/share/nashi-app/uninstall.sh`; your Library and settings are kept.
 
 First launch guides you through **Finish setup → Download missing tools** for hash-verified downloads directly from upstream. Media and Office tools install in sequence; existing tools are kept, and cancelled or failed setup can be retried. **Tools ready** appears only when both groups are available. Core native image/PDF features work immediately. [Exact versions, hashes and licenses](docs/dependencies.md).
 

@@ -5,13 +5,13 @@
 set -eu
 if [ "${1:-}" = "--system" ]; then
   [ "$(id -u)" -eq 0 ] || { echo "Run with sudo to remove a system-wide install." >&2; exit 1; }
-  app=/opt/nashi; bin=/usr/local/bin; applications=/usr/share/applications
+  app=/opt/nashi; bin=/usr/local/bin; applications=/usr/share/applications; menus=/usr/share/kio/servicemenus
 else
   data=${XDG_DATA_HOME:-$HOME/.local/share}
-  app=$data/nashi-app; bin=$HOME/.local/bin; applications=$data/applications
+  app=$data/nashi-app; bin=$HOME/.local/bin; applications=$data/applications; menus=$data/kio/servicemenus
 fi
 [ -L "$bin/nashi" ] && rm -f "$bin/nashi"
-rm -f "$applications/nashi.desktop"
+rm -f "$applications/nashi.desktop" "$menus/nashi.desktop"
 [ -x "$app/nashi" ] && rm -rf "$app"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$applications" 2>/dev/null || true
 echo "Nashi was removed. Library and settings remain in ${XDG_DATA_HOME:-$HOME/.local/share}/Nashi."

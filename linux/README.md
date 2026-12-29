@@ -8,7 +8,7 @@ Nashi for Linux is a native desktop app built with [Avalonia](https://avaloniaui
 2. Extract it: `tar -xzf Nashi-Linux-x64.tar.gz`.
 3. Run `Nashi/install.sh` for your user only (no administrator password), or `sudo Nashi/install.sh --system` for every user (installs to `/opt/nashi`).
 
-Nashi then appears in your applications menu and under **Open With** for supported files, and `nashi` works in a terminal. You can also run `Nashi/nashi` straight from the extracted folder without installing. `uninstall.sh` removes the app but keeps your Library and settings. The build is self-contained, so you don't need to install .NET.
+Nashi then appears in your applications menu and in Dolphin's right-click menu (**Open in Nashi**) for supported files. It never becomes the default app for a file type, and `nashi` works in a terminal. You can also run `Nashi/nashi` straight from the extracted folder without installing. `uninstall.sh` removes the app but keeps your Library and settings. The build is self-contained, so you don't need to install .NET.
 
 ## Hot edge: just drag
 
@@ -112,7 +112,7 @@ Setup shows the right install command for Debian/Ubuntu, Fedora, Arch and openSU
 
 **Ctrl+O** chooses files and **Ctrl+V** pastes files, file paths, links, images or text outside text fields. **Ctrl+Space** opens the wheel for the selected files: **Tab** switches between Tools, Convert and File actions, the arrow keys move, **Enter** chooses and **Escape** closes. **Ctrl+1/2** switch between Home and Library, **Ctrl+F** searches Library, **Ctrl+Shift+D** downloads a copied public link and **Delete** clears the selection on Home (the files themselves stay where they are), and the ✕ on a file preview removes just that one.
 
-You can drag files from any file manager onto the window. **Float** keeps files in a small always-on-top window you can drag them out of. **Copy** puts files on the clipboard the way file managers expect (`text/uri-list` and `x-special/gnome-copied-files`), and **Show in Folder** selects the file in your file manager when it supports `org.freedesktop.FileManager1`. If another Nashi window is already open, a second launch (for example **Open With → Nashi**) passes its files to that window.
+You can drag files from any file manager onto the window. **Float** keeps files in a small always-on-top window you can drag them out of. **Copy** puts files on the clipboard the way file managers expect (`text/uri-list` and `x-special/gnome-copied-files`), and **Show in Folder** selects the file in your file manager when it supports `org.freedesktop.FileManager1`. If another Nashi window is already open, a second launch (for example **Open in Nashi** in Dolphin) passes its files to that window.
 
 ## Where things live
 

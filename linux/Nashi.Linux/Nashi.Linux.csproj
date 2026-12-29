@@ -39,6 +39,7 @@
     <Content Include="../../Resources/Sounds/WheelSelection.wav" Link="WheelSelection.wav" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../packaging/nashi.desktop" Link="packaging/nashi.desktop" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../packaging/nashi-servicemenu.desktop" Link="packaging/nashi-servicemenu.desktop" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../packaging/install.sh" Link="install.sh" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../packaging/uninstall.sh" Link="uninstall.sh" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../README.md" Link="README.md" CopyToOutputDirectory="PreserveNewest" />

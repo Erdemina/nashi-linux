@@ -48,7 +48,7 @@ scripts/build-linux.sh
 build/linux/Nashi/install.sh
 ```
 
-Kurulumdan sonra Nashi uygulama menüsünde ve **Birlikte Aç** listesinde görünür, terminalde de `nashi` komutuyla açılır. Ofis ve OCR yardımcıları dağıtımından gelir. Debian/Ubuntu için örnek: `sudo apt install libreoffice tesseract-ocr tesseract-ocr-tur`. **Kurulumu tamamla** ekranı Fedora, Arch ve openSUSE için doğru komutu gösterir. Kaldırmak için `~/.local/share/nashi-app/uninstall.sh` komutunu çalıştır; Kitaplık ve ayarların silinmez.
+Kurulumdan sonra Nashi uygulama menüsünde ve Dolphin sağ tık menüsünde görünür, terminalde de `nashi` komutuyla açılır. Ofis ve OCR yardımcıları dağıtımından gelir. Debian/Ubuntu için örnek: `sudo apt install libreoffice tesseract-ocr tesseract-ocr-tur`. **Kurulumu tamamla** ekranı Fedora, Arch ve openSUSE için doğru komutu gösterir. Kaldırmak için `~/.local/share/nashi-app/uninstall.sh` komutunu çalıştır; Kitaplık ve ayarların silinmez.
 
 İlk açılışta **Kurulumu tamamla → Eksik araçları indir** akışı Medya ve Office araçlarını sırayla kurar. Bilgisayarında bulunan araçlar yeniden indirilmez; iptal veya hata sonrasında yalnızca eksik gruplarla devam edilir. **Araçlar hazır** durumu iki grup da kullanılabilir olduğunda gösterilir. İndirmeler doğrudan upstream’den gelir; hash’leri kurulumdan önce doğrulanır. Temel yerel görsel/PDF işlemleri hemen çalışır. [Sürümler, hash’ler ve lisanslar](docs/dependencies.md).
 
