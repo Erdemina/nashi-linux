@@ -25,5 +25,11 @@ public static class AppPaths
             return Path.Combine(Home,"Downloads");
         }
     }
+    /// The file that starts Nashi again after a restart. An AppImage runs from a temporary mount that is gone
+    /// once it quits, so there it is the .AppImage file itself. APPIMAGE alone is not enough: Nashi inherits it
+    /// when another AppImage (a terminal, for example) starts it.
+    public static string? Launcher=>LauncherFor(Environment.GetEnvironmentVariable("APPIMAGE"),Environment.GetEnvironmentVariable("APPDIR"),Environment.ProcessPath);
+    internal static string? LauncherFor(string? appImage,string? appDir,string? process)
+        =>appImage is {Length:>0}&&appDir is {Length:>0}&&process?.StartsWith(appDir.TrimEnd('/')+"/",StringComparison.Ordinal)==true?appImage:process;
     public static string Home=>Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 }

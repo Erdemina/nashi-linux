@@ -133,7 +133,7 @@ public sealed partial class MainWindow
     private WaylandDropTarget? Wayland()
     {
         if(waylandTried||Environment.GetEnvironmentVariable("NASHI_NO_GLOBAL_SHORTCUTS")=="1")return wayland;waylandTried=true;
-        wayland=WaylandDropTarget.TryCreate();if(wayland is null){GestureWindow.Log("native Wayland drop target unavailable");return null;}
+        wayland=WaylandDrops.TryCreate();if(wayland is null){GestureWindow.Log("native Wayland drop target unavailable");return null;}
         // One layer per monitor: the drag belongs to the one it first entered, even when it crosses screens.
         GestureWindow? Layer()=>nativeLayer is {IsVisible:true}?nativeLayer:gestures.FirstOrDefault(g=>g.IsVisible);
         wayland.Entered+=(x,y)=>Dispatcher.UIThread.Post(()=>{var at=XPixels(x,y);if(nativeLayer is not {IsVisible:true})nativeLayer=gestures.FirstOrDefault(g=>g.IsVisible&&g.Area.Contains(at))??Layer();nativeLayer?.ExternalDrag(at);});

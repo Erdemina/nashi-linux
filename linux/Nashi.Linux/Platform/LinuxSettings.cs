@@ -62,8 +62,10 @@ public sealed record LinuxSettings
     {
         var folder=Path.Combine(Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is {Length:>0} config?config:Path.Combine(AppPaths.Home,".config"),"autostart");var file=Path.Combine(folder,"nashi.desktop");
         if(!enabled){if(System.IO.File.Exists(file))System.IO.File.Delete(file);return;}
-        if(Environment.ProcessPath is not {} executable)return;
+        if(AppPaths.Launcher is not {} executable)return;
+        // The icon inside an AppImage is only there while it runs, so name it instead of giving its path.
+        var icon=executable==Environment.ProcessPath?Path.Combine(AppContext.BaseDirectory,"packaging","nashi.png"):"nashi";
         Directory.CreateDirectory(folder);
-        System.IO.File.WriteAllText(file,$"[Desktop Entry]\nType=Application\nName=Nashi\nComment=Keeps Nashi's shortcuts and gestures ready\nExec=\"{executable}\" --background\nIcon={Path.Combine(AppContext.BaseDirectory,"packaging","nashi.png")}\nTerminal=false\nX-GNOME-Autostart-enabled=true\nX-KDE-autostart-phase=2\n");
+        System.IO.File.WriteAllText(file,$"[Desktop Entry]\nType=Application\nName=Nashi\nComment=Keeps Nashi's shortcuts and gestures ready\nExec=\"{executable}\" --background\nIcon={icon}\nTerminal=false\nX-GNOME-Autostart-enabled=true\nX-KDE-autostart-phase=2\n");
     }
 }

@@ -12,7 +12,7 @@ namespace Nashi.Linux;
 public sealed unsafe partial class WaylandDropTarget
 {
     // ---- libwayland-client ----------------------------------------------------------------
-    private const string Lib="libwayland-client.so.0";
+    internal const string Lib="libwayland-client.so.0";
     [DllImport(Lib)]private static extern nint wl_display_connect(nint name);
     [DllImport(Lib)]private static extern int wl_display_dispatch(nint display);
     [DllImport(Lib)]private static extern int wl_display_roundtrip(nint display);
@@ -82,9 +82,8 @@ public sealed unsafe partial class WaylandDropTarget
     public event Action<double,double>? EdgeEntered;
 
     private WaylandDropTarget(nint display){this.display=display;self=GCHandle.Alloc(this);}
-    public static WaylandDropTarget? TryCreate()
+    internal static WaylandDropTarget? Connect()
     {
-        if(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") is not {Length:>0})return null;
         try
         {
             var display=wl_display_connect(0);if(display==0)return null;
@@ -397,4 +396,12 @@ internal static class WaylandDropFlow
         if(uris.Length==0&&target.CurrentMime is {} mime)uris=await target.ReadAsync(offer,mime);
         target.FinishOffer(offer);target.RaiseDropped(uris,x,y);
     }
+}
+
+/// The way in to WaylandDropTarget. Any call to that class loads libwayland-client in its static constructor,
+/// so an X11 system without the library must be turned away here, before the class is touched.
+public static class WaylandDrops
+{
+    public static WaylandDropTarget? TryCreate()=>Available(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"),WaylandDropTarget.Lib)?WaylandDropTarget.Connect():null;
+    internal static bool Available(string? display,string library)=>display is {Length:>0}&&System.Runtime.InteropServices.NativeLibrary.TryLoad(library,out _);
 }

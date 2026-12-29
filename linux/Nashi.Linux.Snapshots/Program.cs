@@ -278,6 +278,11 @@ bool WheelOpen(Window w)=>w.GetVisualDescendants().OfType<WheelOverlay>().Any(o=
             &&Wrong("{\"dark\":"+colors+",\"corners\":900}") is not null&&Wrong("{\"dark\":"+colors+",\"shadow\":1}") is not null&&Wrong("[") is not null&&Wrong("[]") is not null&&Wrong("{\"dark\":5}") is not null
             &&ThemeFile.Parse("{\"dark\":"+colors+",\"fonts\":1}","x").Warnings.Count==1&&ThemeFile.Parse("{\"dark\":"+colors.Replace("#EEEEEE","#222222")+"}","x").Warnings.Count>0);
         Expect("A theme name cannot leave the themes folder",!ThemeFile.IsId("file:../../x")&&!ThemeFile.IsId("file:")&&!ThemeFile.IsId("nord")&&ThemeFile.Find("file:gone") is null);
+        Expect("Nashi opens on X11 systems without the Wayland library",!WaylandDrops.Available(null,"libc.so.6")&&!WaylandDrops.Available("wayland-0","libnashi-missing.so.0")&&WaylandDrops.Available("wayland-0","libc.so.6"));
+        Expect("Start at login points at the AppImage file, not at its temporary mount",
+            AppPaths.LauncherFor("/home/a/Nashi.AppImage","/tmp/.mount_NashiX","/tmp/.mount_NashiX/usr/lib/nashi/nashi")=="/home/a/Nashi.AppImage"
+            &&AppPaths.LauncherFor("/home/a/Terminal.AppImage","/tmp/.mount_TermX","/opt/nashi/nashi")=="/opt/nashi/nashi"
+            &&AppPaths.LauncherFor(null,null,"/opt/nashi/nashi")=="/opt/nashi/nashi");
         // Written, chosen, then edited while the app is open.
         ThemeFile.Watch();var path=ThemeFile.Create();var id=ThemeFile.Prefix+Path.GetFileNameWithoutExtension(path);App.ApplyAppearance("dark");App.ApplyTheme(id);
         Color Now()=>Application.Current!.TryFindResource("Paper",Application.Current!.ActualThemeVariant,out var brush)&&brush is ISolidColorBrush solid?solid.Color:default;

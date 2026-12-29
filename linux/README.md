@@ -10,6 +10,8 @@ Nashi for Linux is a native desktop app built with [Avalonia](https://avaloniaui
 
 Nashi then appears in your applications menu and in Dolphin's right-click menu (**Open in Nashi**) for supported files. It never becomes the default app for a file type, and `nashi` works in a terminal. You can also run `Nashi/nashi` straight from the extracted folder without installing. `uninstall.sh` removes the app but keeps your Library and settings. The build is self-contained, so you don't need to install .NET.
 
+`Nashi-Linux-x64.AppImage` is the same app as one file: `chmod +x` it and run it. It adds no menu entry, Dolphin entry or `nashi` command, so use its full path wherever this guide says `nashi`. If your system has no FUSE, start it with `APPIMAGE_EXTRACT_AND_RUN=1`. **Start Nashi in the tray when I log in** remembers where the file is, so turn it off and on again after moving it.
+
 ## Hot edge: just drag
 
 Drag files (from Dolphin, the desktop or anywhere else) to the **left edge of the screen**, with no key. A small wheel of the three wheels opens. Rest on Tools, Convert or File actions for a moment to open that wheel, then drop on a petal. The edge is an invisible 2-pixel Wayland layer-shell strip. Its corners are left free for the desktop's own corner actions. You can choose the left, right or bottom edge, or turn it off, under **Settings → Shortcuts & gestures → Hot edge**. It needs a Wayland compositor with layer-shell: KDE Plasma, Sway or Hyprland. With several monitors the strip runs along the outer edge only (a left strip never sits between two screens, where every drag across would hit it), and the drop layer covers every monitor. It also works after Show Desktop (Meta+D or a screen corner): the strip and the wheel are docks to KWin, so your windows stay hidden while you drag from the desktop.
@@ -143,7 +145,7 @@ The Windows image engine uses WPF imaging. On Linux, images go through Magick.NE
 You need the .NET 10 SDK.
 
 ```sh
-scripts/build-linux.sh                                   # build/linux/Nashi and Nashi-Linux-x64.tar.gz
+scripts/build-linux.sh                                   # build/linux/Nashi, Nashi-Linux-x64.tar.gz and .AppImage
 build/linux/Nashi/nashi --self-test /tmp/nashi-check      # 37 real exports, no display needed
 ```
 

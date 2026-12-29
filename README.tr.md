@@ -45,19 +45,31 @@ Tema küçük bir JSON dosyasıdır. Üç renk yeter:
 
 ![Dosyadan yapılmış altı tema](docs/assets/linux/file-themes.png)
 
-*Tema dosyaları 0.1.0 betasından yenidir. Sonraki betaya kadar kullanmak için [kendin derle](#kurulum).*
-
 ## Kurulum
 
 x64 bilgisayarlar için [son betayı](https://github.com/Erdemina/nashi-linux/releases) indir. .NET gerekmez.
 
 ```sh
-curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.1.0-beta/Nashi-Linux-x64.tar.gz
-curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.1.0-beta/Nashi-Linux-x64.tar.gz.sha256
+curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.2.0-beta/Nashi-Linux-x64.tar.gz
+curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.2.0-beta/Nashi-Linux-x64.tar.gz.sha256
 sha256sum -c Nashi-Linux-x64.tar.gz.sha256 && tar -xzf Nashi-Linux-x64.tar.gz && Nashi/install.sh
 ```
 
 Yalnız senin kullanıcına kurulur, parola istemez. Aynı klasördeki `uninstall.sh` uygulamayı kaldırır, ayarlarını bırakır. İlk açılışta **Kurulumu tamamla** bölümü eksik yardımcıları (FFmpeg, LibreOffice, Tesseract) ve nasıl ekleneceğini gösterir.
+
+### AppImage
+
+Tek dosyadır, kurulum gerekmez. Kalıcı bir klasöre koy, örneğin `~/Applications`:
+
+```sh
+curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.2.0-beta/Nashi-Linux-x64.AppImage
+chmod +x Nashi-Linux-x64.AppImage
+./Nashi-Linux-x64.AppImage
+```
+
+Uygulama aynıdır. Yalnız menü kaydını, Dolphin'deki **Nashi ile aç** seçeneğini ve `nashi` komutunu eklemez. Kısayollarda `nashi` yerine dosyanın tam yolunu yaz. Her açılış saniyenin onda biri kadar uzun sürer; çarkı tuşla açacaksan normal kurulum daha hızlıdır.
+
+### Kendin derle
 
 Kendin derlemek istersen [.NET 10 SDK](https://dotnet.microsoft.com/download) gerekir:
 

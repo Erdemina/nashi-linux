@@ -27,13 +27,13 @@ internal static class Program
         // Prints the files selected in another app (primary selection), as the gesture shortcut sees them.
         if(args is ["--selection-check"])
         {
-            var target=WaylandDropTarget.TryCreate();if(target is null||!target.CanReadSelection){Console.WriteLine("This session does not let apps read the selection (ext-data-control-v1).");return 2;}
+            var target=WaylandDrops.TryCreate();if(target is null||!target.CanReadSelection){Console.WriteLine("This session does not let apps read the selection (ext-data-control-v1).");return 2;}
             var uris=target.SelectedUrisAsync().GetAwaiter().GetResult();Console.WriteLine($"selected ({(DateTime.UtcNow-target.PrimaryChanged).TotalSeconds:0} s ago): "+(uris.Length==0?"nothing":string.Join(" ",uris))+" · formats: "+target.PrimaryFormats+" · clipboard: "+string.Join(", ",target.ClipboardFormats().Formats)+" = "+System.Text.Encoding.UTF8.GetString(target.Receive(target.ClipboardFormats().Offer,"text/plain;charset=utf-8",800).GetAwaiter().GetResult()??[]));return 0;
         }
         // Opens the hot edge strip and the drop overlay on every monitor for a few seconds (for checks in a nested compositor).
         if(args is ["--layer-check",..])
         {
-            var target=WaylandDropTarget.TryCreate();if(target is null){Console.WriteLine("No layer-shell in this session.");return 2;}
+            var target=WaylandDrops.TryCreate();if(target is null){Console.WriteLine("No layer-shell in this session.");return 2;}
             target.ShowEdge("left");target.Show();Console.WriteLine("monitors: "+target.Describe());
             Thread.Sleep(TimeSpan.FromSeconds(args.Length>1&&double.TryParse(args[1],System.Globalization.CultureInfo.InvariantCulture,out var wait)?wait:3));return 0;
         }

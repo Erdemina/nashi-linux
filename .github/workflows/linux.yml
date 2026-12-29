@@ -69,6 +69,8 @@ jobs:
           path: |
             build/linux/Nashi-Linux-x64.tar.gz
             build/linux/Nashi-Linux-x64.tar.gz.sha256
+            build/linux/Nashi-Linux-x64.AppImage
+            build/linux/Nashi-Linux-x64.AppImage.sha256
             ${{ runner.temp }}/nashi-ui/*.png
             ${{ runner.temp }}/nashi-self-test/self-test.json
           if-no-files-found: warn

@@ -45,8 +45,6 @@ A theme is a small JSON file. Three colors are enough:
 
 ![Six themes made from files](docs/assets/linux/file-themes.png)
 
-*Theme files are newer than the 0.1.0 beta. Until the next beta, [build Nashi yourself](#install) to use them.*
-
 | Themes in Settings | Brutalist |
 | :---: | :---: |
 | ![Theme cards in Settings](docs/assets/linux/settings.png) | ![The Brutalist theme](docs/assets/linux/brutalist.png) |
@@ -56,12 +54,26 @@ A theme is a small JSON file. Three colors are enough:
 Download the [latest beta](https://github.com/Erdemina/nashi-linux/releases) for x64 PCs. You don't need .NET.
 
 ```sh
-curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.1.0-beta/Nashi-Linux-x64.tar.gz
-curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.1.0-beta/Nashi-Linux-x64.tar.gz.sha256
+curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.2.0-beta/Nashi-Linux-x64.tar.gz
+curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.2.0-beta/Nashi-Linux-x64.tar.gz.sha256
 sha256sum -c Nashi-Linux-x64.tar.gz.sha256 && tar -xzf Nashi-Linux-x64.tar.gz && Nashi/install.sh
 ```
 
 This installs for your user only, without a password. `uninstall.sh` in the same folder removes the app and keeps your settings. On first start, **Finish setup** shows which optional helpers are missing (FFmpeg, LibreOffice, Tesseract) and how to add them.
+
+### AppImage
+
+One file, nothing to install. Keep it in a folder where it can stay, for example `~/Applications`:
+
+```sh
+curl -LO https://github.com/Erdemina/nashi-linux/releases/download/v0.2.0-beta/Nashi-Linux-x64.AppImage
+chmod +x Nashi-Linux-x64.AppImage
+./Nashi-Linux-x64.AppImage
+```
+
+It is the same app, but it does not add a menu entry, Dolphin's **Open in Nashi** or the `nashi` command. In key bindings, use the full path of the file instead of `nashi`. Each start takes about a tenth of a second longer, so for the wheel on a key the normal install feels quicker.
+
+### Build it yourself
 
 To build it yourself instead, you need the [.NET 10 SDK](https://dotnet.microsoft.com/download):
 
