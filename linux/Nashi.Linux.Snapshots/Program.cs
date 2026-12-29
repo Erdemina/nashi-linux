@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -76,6 +77,13 @@ if(fixtures is not null)
         App.ApplyTheme(theme);var themed=new MainWindow([]);App.ApplyAppearance(variant);themed.Width=900;themed.Height=900;themed.Show();themed.UseFiles(Fixtures("Photo.png","Second.jpg"));
         Save(themed,$"20-theme-{theme}-{variant}");if(variant=="light"){themed.ShowWheel();Save(themed,$"21-wheel-{theme}");}themed.Close();
     }
+    // The Desktop theme in the colours of a blue, a red, a green and a grey wallpaper.
+    foreach(var (name,first,second) in new[]{("blue","#94B9F3","#8BD0E9"),("red","#F38BA8","#FAB387"),("green","#5FD38D","#D9D45A"),("grey","#CDD6F4","#9399B2")})foreach(var variant in new[]{"light","dark"})
+    {
+        DesktopPalette.Fixed=new(Color.Parse(first),Color.Parse(second));App.ApplyTheme("desktop");var themed=new MainWindow([]);App.ApplyAppearance(variant);themed.Width=900;themed.Height=900;themed.Show();themed.UseFiles(Fixtures("Photo.png","Second.jpg"));
+        Save(themed,$"22-desktop-{name}-{variant}");themed.ShowWheel();Save(themed,$"23-desktop-wheel-{name}-{variant}");themed.Close();
+    }
+    DesktopPalette.Fixed=null;App.ApplyTheme("classic");
     App.ApplyAppearance("light");
 }
 
@@ -239,6 +247,19 @@ bool WheelOpen(Window w)=>w.GetVisualDescendants().OfType<WheelOverlay>().Any(o=
         Expect("The pointer is placed inside the focused Dolphin window, and only there",Hyprland.ParsePointed(dolphin,"org.kde.dolphin",2034.6,64.2)==new Hyprland.PointedWindow(7,100,50)&&Hyprland.ParsePointed(dolphin,"org.kde.dolphin",1900,64) is null&&Hyprland.ParsePointed(dolphin,"firefox",2034,64) is null&&Hyprland.ParsePointed("{}","org.kde.dolphin",1,1) is null);
         DolphinSelection.PointedFile Pointed(string folder)=>new("A.png","1 selected item in location "+folder);
         Expect("In a split view only the file on the side under the pointer counts",Pointed("file:///x/a b").IsAmong(["/x/a b/A.png"])&&Pointed("file:///x/a%20b/").IsAmong(["/x/a b/A.png"])&&!Pointed("file:///x/a b").IsAmong(["/x/A.png"])&&!Pointed("file:///x").IsAmong(["/x/B.png"])&&!Pointed("file:///x/sub").IsAmong(["/x/A.png"])&&!Pointed("file:///x").IsAmong([]));
+    }
+    {
+        DesktopPalette? Border(string value)=>DesktopPalette.ParseBorder("{\"option\": \"general:col.active_border\", \"gradient\": \""+value+"\", \"set\": true }");
+        Expect("The Desktop theme reads Hyprland's border colours",Border("ee94b9f3 ee8bd0e9 30deg")==new DesktopPalette(Color.Parse("#94B9F3"),Color.Parse("#8BD0E9"))&&Border("ffff0000 0deg")==new DesktopPalette(Avalonia.Media.Colors.Red,Avalonia.Media.Colors.Red)&&Border("00000000 0deg") is null&&DesktopPalette.ParseBorder("no such option") is null&&DesktopPalette.ParseBorder(null) is null);
+        var weak=new List<string>();
+        foreach(var tone in Enumerable.Range(0,24).Select(n=>new HsvColor(1,n*15,1,1).ToRgb()).Concat([Avalonia.Media.Colors.Black,Avalonia.Media.Colors.White,Avalonia.Media.Colors.Gray]))foreach(var dark in new[]{false,true})
+        {
+            var c=new DesktopPalette(tone,Color.Parse("#0000FF")).Colors(dark);
+            foreach(var (text,back,least) in new[]{("Ink","Paper",7),("Ink","Surface",7),("Ink","Inset",7),("Ink","Sage",7),("Ink","Sand",7),("Muted","Paper",4.5),("Muted","Surface",4.5),("Muted","Inset",4.5),("GoldText","Surface",4.5),("GoldInk","GoldStart",4.5),("GoldInk","GoldEnd",4.5),("GoldInk","GoldHover",4.5)})
+                if(DesktopPalette.Contrast(c[text],c[back])<least)weak.Add($"{tone} {(dark?"dark":"light")} {text}/{back} {DesktopPalette.Contrast(c[text],c[back]):0.0}");
+        }
+        foreach(var line in weak.Take(10))Console.WriteLine("        "+line);
+        Expect("The Desktop theme is readable with any border colour",weak.Count==0);
     }
     Expect("Hyprland's pointer reply is read, anything else is refused",Hyprland.ParseCursor("5517, -40") is (5517,-40)&&Hyprland.ParseCursor("unknown request") is null&&Hyprland.ParseCursor(null) is null);
     {

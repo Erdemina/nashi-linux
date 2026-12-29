@@ -17,7 +17,7 @@ public sealed record LinuxSettings
         ("download","Download a copied link","Meta+Alt+D"),
     ];
     public static readonly string[] Wheels=["tools","convert","actions"];
-    public static readonly string[] Themes=["classic","glass","frosted","brutalist"];
+    public static readonly string[] Themes=["classic","glass","frosted","brutalist","desktop"];
 
     public bool GlobalShortcuts{get;init;}=true;
     public Dictionary<string,string> Shortcuts{get;init;}=Actions.ToDictionary(a=>a.Id,a=>a.Default);

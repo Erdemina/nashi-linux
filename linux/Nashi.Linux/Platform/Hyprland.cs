@@ -82,6 +82,9 @@ public static class Hyprland
         ];
     }
     internal const string ProgressTitle="Nashi progress";
+    internal static DesktopPalette? BorderColors()=>DesktopPalette.ParseBorder(Request("j/getoption general:col.active_border"));
+    /// Hyprland read its config again: borders may have new colours. Raised on a background thread.
+    internal static event Action? Reloaded;
     private static bool watching;private static string floating="";
     /// Sets the rules now, and again each time Hyprland reloads its config (which drops them).
     internal static void KeepWindowRules(string floatTitle)
@@ -96,7 +99,7 @@ public static class Hyprland
                 using var socket=new Socket(AddressFamily.Unix,SocketType.Stream,ProtocolType.Unspecified);
                 socket.Connect(new UnixDomainSocketEndPoint(Path.Combine(Path.GetDirectoryName(SocketPath)!,".socket2.sock")));
                 using var reader=new StreamReader(new NetworkStream(socket));
-                while(reader.ReadLine() is {} line)if(line.StartsWith("configreloaded",StringComparison.Ordinal))Apply();
+                while(reader.ReadLine() is {} line)if(line.StartsWith("configreloaded",StringComparison.Ordinal)){Apply();Reloaded?.Invoke();}
             }
             catch(Exception error)when(error is SocketException or IOException or ArgumentException){}
         }){IsBackground=true,Name="Nashi Hyprland events"}.Start();

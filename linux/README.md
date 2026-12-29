@@ -60,6 +60,7 @@ The hot edge works without any binding. On Hyprland, Nashi reads the pointer pos
 - **Glass:** a see-through window with tinted panes.
 - **Frosted glass:** your desktop is blurred behind Nashi, using KDE's blur.
 - **Brutalist:** square corners, heavy outlines, hard shadows and loud yellow.
+- **Desktop:** Nashi in your desktop's own colors. On Hyprland these are the colors of the active window border (`general:col.active_border`). When a wallpaper script changes them in the config, Nashi follows at once. Elsewhere it uses the accent color your desktop reports. Nashi adjusts the lightness, so text stays readable.
 
 The wheel uses the macOS petal layout in every theme.
 

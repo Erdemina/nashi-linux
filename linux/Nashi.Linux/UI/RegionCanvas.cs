@@ -95,7 +95,7 @@ public sealed class RegionCanvas:Canvas
     private void Render()
     {
         while(Children.Count>1)Children.RemoveAt(1);
-        var gold=new SolidColorBrush(Avalonia.Media.Color.Parse("#E3B859"));
+        var gold=this.FindResource(ActualThemeVariant,"Gold") as IBrush??new SolidColorBrush(Avalonia.Media.Color.Parse("#E3B859"));
         if(mode==RegionMode.Crop&&regions.Count==1)
         {
             var r=pending??regions[0];var shade=new SolidColorBrush(Avalonia.Media.Color.FromArgb(130,0,0,0));

@@ -3,7 +3,7 @@
              x:Class="Nashi.Linux.App"
              RequestedThemeVariant="Default">
   <!-- The same palette as macOS and Windows (windows/Nashi.Windows/Theme.cs). -->
-  <!-- Colours and shapes come from the selected theme in Themes/ (Classic, Glass, Frosted, Brutalist). -->
+  <!-- Colours and shapes come from the selected theme in Themes/ (Classic, Glass, Frosted, Brutalist) or from the desktop (DesktopPalette.cs). -->
   <Application.Styles>
     <FluentTheme/>
     <Style Selector="Window">

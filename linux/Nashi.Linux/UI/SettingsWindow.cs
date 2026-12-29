@@ -37,7 +37,7 @@ public sealed class SettingsWindow:Window
         var wheelSize=Ui.Slider(85,140,Math.Round(p.WheelScale*100),5);var animations=new CheckBox{Content=L10n.T("Animations"),IsChecked=p.Animations};var feedback=new CheckBox{Content=L10n.T("Wheel sound"),IsChecked=p.Feedback};
         appearance.SelectionChanged+=(_,_)=>App.ApplyAppearance(Ui.Value(appearance));
         var cards=new WrapPanel();
-        foreach(var (id,name,blurb) in new[]{("classic","Classic","The pear palette shared with macOS and Windows."),("glass","Glass","Clear panes; your desktop shows through."),("frosted","Frosted glass","The desktop behind Nashi is blurred, like acrylic."),("brutalist","Brutalist","Square, heavy outlines, hard shadows, loud yellow.")})
+        foreach(var (id,name,blurb) in new[]{("classic","Classic","The pear palette shared with macOS and Windows."),("glass","Glass","Clear panes; your desktop shows through."),("frosted","Frosted glass","The desktop behind Nashi is blurred, like acrylic."),("brutalist","Brutalist","Square, heavy outlines, hard shadows, loud yellow."),("desktop","Desktop",Hyprland.Running?"The colors of your window borders. Follows them when the wallpaper changes them.":"The accent color of your desktop.")})
         {
             var card=ThemeCard(id,name,blurb);card.PointerPressed+=(_,_)=>{theme=id;App.ApplyTheme(id);foreach(var c in cards.Children.OfType<Border>())c.Classes.Set("chosen",(string?)c.Tag==id);};
             card.Classes.Set("chosen",id==theme);cards.Children.Add(card);
@@ -146,8 +146,14 @@ public sealed class SettingsWindow:Window
             "glass"=>("#8099B4A0","#55FFFFFF","#17261B","#E3B859",12,1,"#B3FFFFFF"),
             "frosted"=>("#B3D9E2D6","#A6FFFFFF","#17261B","#E3B859",12,1,"#B3FFFFFF"),
             "brutalist"=>("#F2EEE3","#FFFFFF","#0A0A0A","#FFE14D",0,3,"#0A0A0A"),
+            "desktop"=>Desktop(),
             _=>("#F9F6ED","#FFFEF7","#243B2B","#E3B859",10,1,"#DCDDD1")
         };
+        static (string,string,string,string,double,double,string) Desktop()
+        {
+            var c=DesktopPalette.Current().Colors(Application.Current?.ActualThemeVariant==Avalonia.Styling.ThemeVariant.Dark);
+            return(c["Paper"].ToString(),c["Surface"].ToString(),c["Ink"].ToString(),c["GoldStart"].ToString(),10,1,c["GoldText"].ToString());
+        }
         var sample=new Border{Background=new SolidColorBrush(Color.Parse(look.Paper)),Height=86,Padding=new(10),CornerRadius=new(look.Radius),Child=new Border
         {
             Background=new SolidColorBrush(Color.Parse(look.Card)),BorderBrush=new SolidColorBrush(Color.Parse(look.EdgeColor)),BorderThickness=new(look.Edge),CornerRadius=new(look.Radius),Padding=new(8),
