@@ -45,6 +45,7 @@ public sealed partial class MainWindow:Window
         Build();
         Add(arguments.Where(a=>!a.StartsWith("--",StringComparison.Ordinal)).Select(a=>a.StartsWith("file://",StringComparison.Ordinal)?new Uri(a).LocalPath:a));
         foreach(var notice in new[]{library.RecoveryNotice,preferences.RecoveryNotice})if(notice is not null)SetStatus(notice);
+        SingleInstance.ActionPressed+=id=>Dispatcher.UIThread.Post(()=>PressShortcut(id));
         SingleInstance.FilesReceived+=paths=>Dispatcher.UIThread.Post(()=>{Add(paths);Bring();});
         _=InitShortcutsAsync();
         if(HasMedia)Thumbnails.Ffmpeg=tools.Executable("ffmpeg");

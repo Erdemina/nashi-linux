@@ -39,6 +39,20 @@ public static class SelfTest
         await Check("Add background",()=>Task.Run(()=>Describe(One(ImageEngine.Apply("frameImage",[photo],output,new(){Frame=new(Backdrop:"gradient")}))[0])));
         await Check("Redact (solid, pixelate, blur)",()=>Task.Run(()=>string.Join(", ",new[]{"solid","pixelate","blur"}.Select(style=>Describe(One(ImageEngine.Apply("redactImage",[photo],output,new(){RedactionStyle=style,Redactions=[new(40,40,160,90)]}))[0])))));
         await Check("Compress to 40%",()=>Task.Run(()=>{var file=One(ImageEngine.Apply("compress",[second],output,new(){ReductionPercent=60}))[0];return $"{new FileInfo(second).Length} → {new FileInfo(file).Length} B";}));
+        await Check("Blur redaction hides large text",()=>Task.Run(()=>
+        {
+            // Thick bars 24 pixels apart, like large lettering. The blur must leave almost no contrast between them.
+            var bars=Path.Combine(fixtures,"Bars.png");using(var image=new MagickImage(MagickColors.White,600,240)){for(var x=0;x<600;x+=48)new ImageMagick.Drawing.Drawables().FillColor(MagickColors.Black).Rectangle(x,0,x+23,239).Draw(image);image.Write(bars,MagickFormat.Png);}
+            var file=One(ImageEngine.Apply("redactImage",[bars],output,new(){RedactionStyle="blur",Redactions=[new(0,0,600,240)]}))[0];
+            using var result=new MagickImage(file);using var pixels=result.GetPixels();var row=Enumerable.Range(150,300).Select(x=>(double)pixels.GetPixel(x,120).ToColor()!.R/Quantum.Max).ToArray();var contrast=row.Max()-row.Min();
+            return contrast<.05?$"contrast {contrast:0.000}":throw new InvalidDataException($"The bars are still visible (contrast {contrast:0.000}).");
+        }));
+        await Check("Compress to a size keeps the best quality that fits",()=>Task.Run(()=>
+        {
+            var noise=Path.Combine(fixtures,"Noise.jpg");using(var image=new MagickImage(MagickColors.Gray,900,600)){image.AddNoise(NoiseType.Gaussian);image.Quality=95;image.Write(noise,MagickFormat.Jpeg);}
+            var limit=new FileInfo(noise).Length/2;var file=One(ImageEngine.Apply("compress",[noise],output,new(Quality:95){TargetBytes=limit}))[0];var bytes=new FileInfo(file).Length;using var result=new MagickImage(file);
+            return bytes<=limit&&bytes>limit*.8&&result.Width==900?$"{bytes} of {limit} B, {result.Width}×{result.Height}":throw new InvalidDataException($"{bytes} of {limit} B, {result.Width}×{result.Height}");
+        }));
         await Check("Create collage",()=>Task.Run(()=>Describe(One(ImageEngine.Apply("createCollage",[photo,second],output,new(){Collage=new(Width:1200,Height:800,CornerRadius:18)}))[0])));
         string? imagesPdf=null;
         await Check("Create PDF from images",()=>Task.Run(()=>{imagesPdf=One(ImageEngine.Apply("createPDF",[photo,second],output,new()))[0];return Path.GetFileName(imagesPdf);}));
@@ -55,6 +69,13 @@ public static class SelfTest
         string? officePdf=null;
         await Check("TXT → DOCX (LibreOffice)",async()=>Path.GetFileName(One(await new DocumentConversion(new LinuxOffice(),Tools()).ConvertAsync([text],"docx",output,new(),null,CancellationToken.None))[0]),()=>office is null?"LibreOffice not installed":null);
         await Check("TXT → PDF (LibreOffice)",async()=>{officePdf=One(await new DocumentConversion(new LinuxOffice(),Tools()).ConvertAsync([text],"pdf",output,new(),null,CancellationToken.None))[0];return Path.GetFileName(officePdf);},()=>office is null?"LibreOffice not installed":null);
+        await Check("HTML → PDF with page scripts (Chrome or Chromium)",async()=>
+        {
+            var page=Path.Combine(fixtures,"Page.html");await File.WriteAllTextAsync(page,"<!doctype html><meta charset=utf-8><p id=x>static</p><script>document.getElementById('x').textContent='Scripted '+(40+2)</script>");
+            var pdf=One(await new DocumentConversion(new LinuxOffice(),Tools()).ConvertAsync([page],"pdf",output,new(),null,CancellationToken.None))[0];
+            var file=One(await new DocumentConversion(new LinuxOffice(),Tools()).ConvertAsync([pdf],"txt",output,new(),null,CancellationToken.None))[0];
+            return (await File.ReadAllTextAsync(file)).Contains("Scripted 42")?"script output printed":throw new InvalidDataException("The page's script did not run.");
+        },()=>HtmlPdf.Browser() is null?"Chrome or Chromium not installed":null);
         await Check("PDF → TXT",async()=>{var file=One(await new DocumentConversion(new LinuxOffice(),Tools()).ConvertAsync([officePdf!],"txt",output,new(),null,CancellationToken.None))[0];var content=await File.ReadAllTextAsync(file);return content.Contains("Nashi")?"text kept":throw new InvalidDataException("Text missing: "+content);},()=>officePdf is null?"no office PDF":null);
         await Check("PDF → PNG pages",async()=>One(await new DocumentConversion(new LinuxOffice(),Tools()).ConvertAsync([officePdf!],"png",output,new(),null,CancellationToken.None)).Count+" page",()=>officePdf is null?"no office PDF":null);
         await Check("Compress PDF",async()=>Path.GetFileName(One(await PdfCompression.RunAsync([imagesPdf!],output,new(){ReductionPercent=20},"",null,CancellationToken.None))[0]),()=>imagesPdf is null?"no PDF":null);

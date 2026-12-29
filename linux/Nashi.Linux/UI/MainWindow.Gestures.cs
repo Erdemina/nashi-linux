@@ -108,6 +108,7 @@ public sealed partial class MainWindow
     internal void StartGesture(string? fixedMode,string[]? presetFiles=null)
     {
         CloseGestures();if(busy){Bring();SetStatus("Finish the current operation first.");return;}
+        Hyprland.PrepareGestureLayer();
         var screens=presetFiles is null?Screens.All.ToList():[Screens.Primary??Screens.All[0]];
         foreach(var screen in screens){var layer=new GestureWindow(this,screen,fixedMode,CloseGestures,presetFiles);gestures.Add(layer);
             // While dragging, make the layer a dock: KWin keeps Show Desktop on for docks (notifications and normal windows end it), so a drag from the desktop does not bring every window back.
@@ -192,6 +193,13 @@ public sealed partial class MainWindow
     {
         var folder=Path.Combine(library.DirectoryPath,"Clipboard");Directory.CreateDirectory(folder);
         var file=SafePaths.Unique(folder,$"Screenshot {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png");
+        // Hyprland, Sway and other wlroots compositors: slurp picks the area, grim saves it (Spectacle needs KWin there).
+        if(!(Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")??"").Contains("KDE",StringComparison.OrdinalIgnoreCase)&&LinuxShell.FindInPath("slurp") is {} slurp&&LinuxShell.FindInPath("grim") is {} grim)
+        {
+            try{var area=(await ProcessRunner.RunAsync(slurp,[],CancellationToken.None)).Output.Trim();await ProcessRunner.RunAsync(grim,["-g",area,file],CancellationToken.None);}catch(IOException){return;}
+            if(File.Exists(file)){Record("Screenshot",[file]);StartGesture("tools",[file]);}
+            return;
+        }
         (string Tool,string[] Arguments)[] tools=[("spectacle",["-b","-n","-r","-o",file]),("gnome-screenshot",["-a","-f",file]),("xfce4-screenshooter",["-r","-s",file]),("flameshot",["gui","-p",folder])];
         foreach(var (tool,arguments) in tools)
         {

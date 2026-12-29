@@ -6,6 +6,14 @@ internal static class Program
     public static int Main(string[] args)
     {
         if(args is ["--version"]){Console.WriteLine("Nashi "+typeof(Program).Assembly.GetName().Version?.ToString(3)+" for Linux");return 0;}
+        // For key bindings on compositors without kglobalaccel (Hyprland, Sway…): nashi press gesture.
+        if(args.Length>0&&args[0]=="press")
+        {
+            var actions=LinuxSettings.Actions.Select(a=>a.Id).ToArray();
+            if(args.Length!=2||!actions.Contains(args[1])){Console.Error.WriteLine("Usage: nashi press ACTION\nActions: "+string.Join(", ",actions));return 2;}
+            if(SingleInstance.Press(args[1]))return 0;
+            Console.Error.WriteLine("Nashi is not running. Start it first, for example at login: nashi --background");return 1;
+        }
         // Terminal commands: nashi convert / tool / formats / help.
         if(args.Length>0&&Engine.Cli.Commands.Contains(args[0]))return Engine.Cli.RunAsync(args).GetAwaiter().GetResult();
         if(args is ["--notify-check"])

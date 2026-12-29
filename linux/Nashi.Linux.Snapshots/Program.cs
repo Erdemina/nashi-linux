@@ -214,6 +214,7 @@ bool WheelOpen(Window w)=>w.GetVisualDescendants().OfType<WheelOverlay>().Any(o=
         var kept=Directory.GetFiles(Wallpaper.Folder).Length;
         Expect($"Wallpaper copies ({(offered?"offered":"not offered: no plasma-apply-wallpaperimage or GNOME")}, {kept} kept, {Path.GetExtension(converted)})",(offered||!Wallpaper.Supported)&&converted.EndsWith(".png")&&File.Exists(converted)&&kept==5&&Path.GetDirectoryName(converted)==Wallpaper.Folder);
     }
+    Expect("Hyprland's pointer reply is read, anything else is refused",Hyprland.ParseCursor("5517, -40") is (5517,-40)&&Hyprland.ParseCursor("unknown request") is null&&Hyprland.ParseCursor(null) is null);
     // Single instance without XDG_RUNTIME_DIR: a folder in the temp dir is used only when it is private.
     {
         var runtime=Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");var tmp=Environment.GetEnvironmentVariable("TMPDIR");
@@ -226,7 +227,11 @@ bool WheelOpen(Window w)=>w.GetVisualDescendants().OfType<WheelOverlay>().Any(o=
             Directory.CreateDirectory(folder);File.SetUnixFileMode(folder,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute|UnixFileMode.OtherRead|UnixFileMode.OtherExecute);
             SingleInstance.Listen();var refused=!File.Exists(Path.Combine(folder,"nashi.sock"))&&!SingleInstance.HandOff([]);SingleInstance.Stop();
             Directory.Delete(folder,true);
-            SingleInstance.Listen();var made=File.GetUnixFileMode(folder);var works=File.Exists(Path.Combine(folder,"nashi.sock"))&&SingleInstance.HandOff([]);SingleInstance.Stop();
+            SingleInstance.Listen();var made=File.GetUnixFileMode(folder);var works=File.Exists(Path.Combine(folder,"nashi.sock"))&&SingleInstance.HandOff([]);
+            // `nashi press`: known actions arrive, unknown ones are ignored, and nothing listens after Stop.
+            var pressed=new List<string>();void Heard(string id){lock(pressed)pressed.Add(id);}SingleInstance.ActionPressed+=Heard;
+            var sent=SingleInstance.Press("nonsense")&&SingleInstance.Press("gesture");for(var n=0;n<100&&pressed.Count==0;n++)Thread.Sleep(20);SingleInstance.ActionPressed-=Heard;
+            SingleInstance.Stop();Expect("nashi press reaches the running app ("+string.Join(", ",pressed)+")",sent&&pressed is ["gesture"]&&!SingleInstance.Press("gesture"));
             Expect($"The fallback socket folder is used only when private ({made})",refused&&works&&made==(UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute));
         }
         finally{Environment.SetEnvironmentVariable("XDG_RUNTIME_DIR",runtime);Environment.SetEnvironmentVariable("TMPDIR",tmp);Directory.Delete(temp,true);}

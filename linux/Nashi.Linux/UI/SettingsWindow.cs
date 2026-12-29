@@ -68,7 +68,7 @@ public sealed class SettingsWindow:Window
             list.Children.Add(Ui.Stack(2,row,note));
         }
         var firstWheel=Ui.Choice([("tools","Tools"),("convert","Convert"),("actions","File actions")],linux.FirstWheel);
-        var available=main.ShortcutsAvailable||!linux.GlobalShortcuts?null:Ui.Text("System-wide shortcuts need KDE Plasma (kglobalaccel). On other desktops, use Ctrl+Space and drop modifiers inside Nashi.",12,"muted");
+        var available=main.ShortcutsAvailable||!linux.GlobalShortcuts?null:Ui.Text("These keys register themselves on KDE Plasma only. On Hyprland, Sway and other desktops, bind a key to \"nashi press gesture\" in the desktop's own settings.",12,"muted");
         var hotEdge=Ui.Choice([("off","Off"),("left","Left edge"),("right","Right edge"),("bottom","Bottom edge")],linux.HotEdge);
         var quickRun=new CheckBox{Content=L10n.T("Conversions and simple tools chosen by gesture run at once with their saved defaults"),IsChecked=linux.GestureQuickRun};
         var keys=Ui.Stack(4,enabled,available??new Control(),Ui.Text("Click a shortcut, then press the new keys. Esc cancels, Backspace clears. Each needs Meta, Ctrl, Alt or Shift, or can be a function key alone (F8).",11,"muted").Also(t=>t.Margin=new(0,4,0,8)),list,

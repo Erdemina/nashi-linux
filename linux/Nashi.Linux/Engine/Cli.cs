@@ -79,6 +79,8 @@ public static class Cli
           nashi convert --to FORMAT FILES…      convert, e.g. nashi convert --to jpg *.heic
           nashi tool TOOL FILES…                run a tool with its defaults, e.g. nashi tool compress clip.mp4
           nashi formats FILES…                  list the formats and tools that fit
+          nashi press ACTION                    press a Nashi shortcut in the running app, for key bindings
+                                                (gesture, convert, tools, actions, clipboard, capture, open, download)
           --out FOLDER                          where new files go (default: beside the first file)
 
         Tools from the terminal: compress, muteVideo, normalizeAudio, videoSnapshots, extractArchive,

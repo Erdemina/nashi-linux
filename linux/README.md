@@ -28,7 +28,25 @@ On macOS and Windows you hold a modifier while dragging a file anywhere to get t
 
 While the gesture is open, Nashi also listens directly on Wayland through a transparent layer-shell overlay on KDE Plasma, Sway, Hyprland and other wlroots compositors. Drags therefore arrive even when the compositor's XWayland drag bridge stops passing them, which was seen on Plasma 6.8 mid-session. The dragged files are read while you are still dragging, so the wheel shows the real choices before you drop.
 
-When you drop on a conversion or a simple tool, it runs straight away with its saved export defaults and a desktop notification reports the result. Tools that need your input, like crop, redact or trim, open their editor instead. You can turn this off in Settings. Nashi stays in the system tray when you close its window, so the shortcuts keep working. **Start Nashi in the tray when I log in** keeps them available after a restart. On desktops without kglobalaccel, use `Ctrl+Space` inside Nashi, or hold Ctrl, Shift or Alt while dropping files on its window.
+When you drop on a conversion or a simple tool, it runs straight away with its saved export defaults and a desktop notification reports the result. Tools that need your input, like crop, redact or trim, open their editor instead. You can turn this off in Settings. Nashi stays in the system tray when you close its window, so the shortcuts keep working. **Start Nashi in the tray when I log in** keeps them available after a restart. On desktops without kglobalaccel, bind the keys yourself as shown below, use `Ctrl+Space` inside Nashi, or hold Ctrl, Shift or Alt while dropping files on its window.
+
+### Hyprland, Sway and other compositors
+
+`nashi press ACTION` presses a Nashi shortcut in the running app, so any key binding can open the wheel. The actions are `gesture`, `convert`, `tools`, `actions`, `clipboard`, `capture`, `open` and `download`. Start Nashi at login too: these compositors do not read `~/.config/autostart` themselves.
+
+```lua
+-- Hyprland 0.55 or newer (Lua config)
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("nashi press gesture"), { description = "Nashi wheel (also while dragging)" })
+hl.on("hyprland.start", function() hl.exec_cmd("nashi --background") end)
+```
+
+```
+# Sway
+bindsym Mod4+space exec nashi press gesture
+exec nashi --background
+```
+
+The hot edge works without any binding. On Hyprland, Nashi reads the pointer position from Hyprland and asks it not to blur the wheel layer. Screen capture uses `slurp` and `grim` when both are installed outside KDE Plasma.
 
 ## Themes
 
@@ -47,7 +65,7 @@ The wheel uses the macOS petal layout in every theme.
 
 ## Screenshots and copied images
 
-`Meta+Alt+S` lets you select part of the screen with your desktop's screenshot tool (Spectacle, GNOME Screenshot, Xfce Screenshooter or Flameshot), saves the capture to Library and opens the Tools wheel on it, so you can annotate, redact, crop, read a QR code or convert it. `Meta+Alt+V` does the same for an image on the clipboard, or for files copied in your file manager. New results can be dragged straight out of the progress card or a Library preview into other apps.
+`Meta+Alt+S` lets you select part of the screen with your desktop's screenshot tool (Spectacle, slurp with grim, GNOME Screenshot, Xfce Screenshooter or Flameshot), saves the capture to Library and opens the Tools wheel on it, so you can annotate, redact, crop, read a QR code or convert it. `Meta+Alt+V` does the same for an image on the clipboard, or for files copied in your file manager. New results can be dragged straight out of the progress card or a Library preview into other apps.
 
 ## Everyday touches
 
@@ -83,6 +101,7 @@ Core image, PDF, QR, archive and subtitle tools work right away. **Finish setup*
 | Helper | Unlocks | How |
 | --- | --- | --- |
 | FFmpeg, yt-dlp, Deno | Audio and video tools, media conversion, web downloads, Pages | **Download missing tools** fetches the pinned, SHA-256-verified Linux x64 builds (`Toolchain.cs`). FFmpeg or yt-dlp already on your `PATH` are used as they are. |
+| Chrome or Chromium | HTML to PDF with page scripts and styles (optional; LibreOffice is used without it) | Install it from your distribution |
 | LibreOffice | Documents, slides and spreadsheets | Install it from your distribution, for example `sudo apt install libreoffice`. Nashi only runs its headless `--convert-to` filters. Snap and Flatpak builds are skipped because their sandbox can't read Nashi's private work folders. |
 | Tesseract OCR | Text from scanned PDF pages (optional) | `sudo apt install tesseract-ocr tesseract-ocr-tur` |
 | ExifTool | Reading, editing and removing photo and PDF metadata | **Download ExifTool** (needs Perl) |
@@ -116,7 +135,7 @@ You need the .NET 10 SDK.
 
 ```sh
 scripts/build-linux.sh                                   # build/linux/Nashi and Nashi-Linux-x64.tar.gz
-build/linux/Nashi/nashi --self-test /tmp/nashi-check      # 34 real exports, no display needed
+build/linux/Nashi/nashi --self-test /tmp/nashi-check      # 37 real exports, no display needed
 ```
 
 `--self-test` converts generated images, PDFs, archives, documents, audio and video, then reads the results back. Steps that need LibreOffice, Tesseract or FFmpeg are skipped when that tool is missing. `linux/Nashi.Linux.Snapshots` renders every main screen headlessly to PNG (light, dark and Turkish). It then drives 17 tool flows through the real UI (open the tool, press its default button, wait for the export) and checks each output and its Library entry:

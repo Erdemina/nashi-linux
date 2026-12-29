@@ -18,6 +18,17 @@ public static class HtmlPdf
 {
     public static string? Browser()
     {
+        if(OperatingSystem.IsLinux())
+        {
+            // Distribution packages only: Snap and Flatpak browsers can't write to Nashi's private folders.
+            foreach(var folder in (Environment.GetEnvironmentVariable("PATH")??"").Split(Path.PathSeparator,StringSplitOptions.RemoveEmptyEntries))
+            {
+                if(!Path.IsPathFullyQualified(folder)||folder.StartsWith("/snap/",StringComparison.Ordinal)||folder.Contains("/flatpak/",StringComparison.Ordinal))continue;
+                foreach(var name in new[]{"google-chrome-stable","google-chrome","chromium","chromium-browser","microsoft-edge-stable"})
+                {var path=Path.Combine(folder,name);if(ToolInstallation.CanExecute(path))return path;}
+            }
+            return null;
+        }
         if(!OperatingSystem.IsWindows())return null;
         foreach(var root in new[]{Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)})
         {

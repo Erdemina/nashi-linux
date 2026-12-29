@@ -8,6 +8,8 @@ namespace Nashi.Linux;
 public static class SingleInstance
 {
     public static event Action<string[]>? FilesReceived;
+    /// `nashi press gesture` from a compositor key binding (Hyprland, Sway…), see LinuxSettings.Actions.
+    public static event Action<string>? ActionPressed;
     private static Socket? listener;
     [DllImport("libc",SetLastError=true)]private static extern unsafe int lstat(string path,byte* buffer);
     [DllImport("libc")]private static extern uint getuid();
@@ -37,12 +39,18 @@ public static class SingleInstance
     /// True when another Nashi took the files; this process should then exit.
     public static bool HandOff(string[] files)
     {
+        var payload=string.Join('\0',files.Select(f=>f.StartsWith("file://",StringComparison.Ordinal)?new Uri(f).LocalPath:Path.GetFullPath(f)));
+        return Send(payload.Length==0?"\u0001":payload);
+    }
+    /// Runs one of Nashi's shortcut actions in the running app; false when Nashi is not running.
+    public static bool Press(string action)=>Send("\u0002"+action);
+    private static bool Send(string message)
+    {
         try
         {
             if(SocketPath is not {} path)return false;
             using var client=new Socket(AddressFamily.Unix,SocketType.Stream,ProtocolType.Unspecified);client.Connect(new UnixDomainSocketEndPoint(path));
-            var payload=string.Join('\0',files.Select(f=>f.StartsWith("file://",StringComparison.Ordinal)?new Uri(f).LocalPath:Path.GetFullPath(f)));
-            client.Send(Encoding.UTF8.GetBytes(payload.Length==0?"\u0001":payload));return true;
+            client.Send(Encoding.UTF8.GetBytes(message));return true;
         }
         catch(SocketException){return false;}
     }
@@ -59,6 +67,7 @@ public static class SingleInstance
                 {
                     using var connection=await listener.AcceptAsync();using var stream=new NetworkStream(connection);using var reader=new StreamReader(stream,Encoding.UTF8);
                     var text=await reader.ReadToEndAsync();if(text.Length>1_000_000)continue;
+                    if(text.StartsWith('\u0002')){if(LinuxSettings.Actions.Any(a=>a.Id==text[1..]))ActionPressed?.Invoke(text[1..]);continue;}
                     FilesReceived?.Invoke(text=="\u0001"?[]:text.Split('\0',StringSplitOptions.RemoveEmptyEntries));
                 }
                 catch(Exception error)when(error is SocketException or IOException or ObjectDisposedException){if(listener is null)return;}

@@ -148,19 +148,34 @@ public static class ImageEngine
         using var g=XGraphics.FromPdfPage(page);g.DrawImage(image,0,0,page.Width.Point,page.Height.Point);
     }
 
+    /// The same measured search as Windows (TargetSizeSearch): the best quality that fits, then smaller dimensions.
     private static void CompressImage(MagickImage source,string input,string output,string format,ImageOptions options,CancellationToken token,IProgress<OperationProgress>? progress)
     {
-        var target=CompressionTarget(new FileInfo(input).Length,options.TargetBytes,options.ReductionPercent);
-        using var image=(MagickImage)source.Clone();TransformPhoto(image,options);
-        var originalDimensions=image.Width==source.Width&&image.Height==source.Height;var quality=Math.Clamp(options.Quality,1,100);
-        for(var n=0;n<24;n++)
+        var original=new FileInfo(input).Length;var target=CompressionTarget(original,options.TargetBytes,options.ReductionPercent);
+        using var image=(MagickImage)source.Clone();TransformPhoto(image,options);var quality=Math.Clamp(options.Quality,1,100);var attempt=0;
+        void Encode(int q,double scale)
         {
-            token.ThrowIfCancellationRequested();if(File.Exists(output))File.Delete(output);progress?.Report(new(null,$"Fitting image · attempt {n+1}…"));Save(image,output,format,quality,options.EncoderPath,token);
-            if(target is null||new FileInfo(output).Length<=target){if(originalDimensions&&FeatureCatalog.Extension(input)==format&&new FileInfo(input).Length<new FileInfo(output).Length)File.Copy(input,output,true);return;}
-            if(quality>15&&format!="png")quality=Math.Max(1,(int)(quality*.72));
-            else{Resize(image,Math.Max(1,(int)(image.Width*.8)),Math.Max(1,(int)(image.Height*.8)));originalDimensions=false;}
+            token.ThrowIfCancellationRequested();if(File.Exists(output))File.Delete(output);
+            if(scale>=1){Save(image,output,format,q,options.EncoderPath,token);return;}
+            using var frame=(MagickImage)image.Clone();Resize(frame,Math.Max(1,(int)Math.Round(image.Width*scale)),Math.Max(1,(int)Math.Round(image.Height*scale)));Save(frame,output,format,q,options.EncoderPath,token);
         }
-        throw new IOException("The requested image size could not be reached. Choose a larger target.");
+        // The source file can stand in for the output only when no edit reached the pixels; flips and 180° turns keep the size but must still be encoded.
+        var keepsOriginal=options.Annotated is null&&!options.FlipHorizontal&&!options.FlipVertical&&((options.Rotation%360)+360)%360==0&&image.Width==source.Width&&image.Height==source.Height&&FeatureCatalog.Extension(input)==format;
+        // Every attempt that fits is kept, so the chosen one is used as measured instead of being re-encoded.
+        var fitting=new Dictionary<(int,double),string>();
+        try
+        {
+            var outcome=target is {} limit?TargetSizeSearch.Run(keepsOriginal?original:long.MaxValue,limit,quality,format!="png",true,(q,scale)=>
+            {
+                progress?.Report(new(null,$"Fitting image · attempt {++attempt}…"));Encode(q,scale);var bytes=new FileInfo(output).Length;
+                if(bytes<=limit){var kept=output+"."+fitting.Count+".fit";File.Copy(output,kept,true);fitting[(q,scale)]=kept;}
+                return bytes;
+            },token):null;
+            if(outcome is {Status:TargetSizeStatus.BestEffortAboveTarget}){if(File.Exists(output))File.Delete(output);throw new IOException("The requested image size could not be reached. Choose a larger target.");}
+            var best=outcome?.Best;if(best is null)Encode(quality,1);else File.Copy(fitting[(best.Quality,best.Scale)],output,true);
+            if((best?.Scale??1)==1&&keepsOriginal&&original<new FileInfo(output).Length)File.Copy(input,output,true);
+        }
+        finally{foreach(var kept in fitting.Values)if(File.Exists(kept))File.Delete(kept);}
     }
     internal static long? CompressionTarget(long original,long? bytes,double? percent)
     {
@@ -270,7 +285,12 @@ public static class ImageEngine
                 area.Sample(new MagickGeometry((uint)Math.Max(1,r.Width/16),(uint)Math.Max(1,r.Height/16)){IgnoreAspectRatio=true});
                 area.Sample(new MagickGeometry((uint)r.Width,(uint)r.Height){IgnoreAspectRatio=true});
             }
-            else area.Blur(0,24);
+            else
+            {
+                // The shared strong blur: it grows with the area, so large text can't be read through it.
+                using var blurred=Magick.FromPng(PhotoCodec.BlurRegion(area.ToByteArray(MagickFormat.Png),Math.Max(14,Math.Min(r.Width,r.Height)/5d)));
+                image.Composite(blurred,r.X,r.Y,CompositeOperator.Over);continue;
+            }
             image.Composite(area,r.X,r.Y,CompositeOperator.Over);
         }
     }

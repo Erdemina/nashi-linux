@@ -326,7 +326,7 @@ public sealed unsafe partial class WaylandDropTarget
         long* a=stackalloc long[2];var mime=t.Mime();var m=mime is null?0:Str(mime);
         a[0]=serial;a[1]=m;wl_proxy_marshal_array_flags(offer,0,0,wl_proxy_get_version(offer),0,a);   // accept
         if(wl_proxy_get_version(offer)>=3){a[0]=1;a[1]=1;wl_proxy_marshal_array_flags(offer,4,0,wl_proxy_get_version(offer),0,a);}   // set_actions copy
-        wl_display_flush(t.display);t.Entered?.Invoke(t.x,t.y);
+        wl_display_flush(t.display);if(Hyprland.Cursor() is {} cursor)(t.x,t.y)=cursor;t.Entered?.Invoke(t.x,t.y);
         if(mime is not null){t.early=t.ReadAsync(offer,mime);var read=t.early;_=read.ContinueWith(r=>{if(r.IsCompletedSuccessfully&&r.Result.Length>0)t.Offered?.Invoke(r.Result);},TaskScheduler.Default);}
     }
         catch(Exception error){Fault(error);}
