@@ -36,12 +36,14 @@ public sealed record DesktopPalette(Color First,Color Second)
             ["GoldText"]=FromOklch(text,accent,hue),["WheelLine"]=WithAlpha(FromOklch(text,accent,hue),102),
         };
     }
-    public Styles Theme()
+    public Styles Theme()=>Build(Colors);
+    /// Every brush the app draws with, from one set of colours for light and one for dark.
+    internal static Styles Build(Func<bool,IReadOnlyDictionary<string,Color>> palette)
     {
         var all=new ResourceDictionary();
         foreach(var dark in new[]{false,true})
         {
-            var colors=Colors(dark);var set=new ResourceDictionary();
+            var colors=palette(dark);var set=new ResourceDictionary();
             foreach(var (key,color) in colors)if(key is not ("GoldStart" or "GoldEnd"))set[key]=new SolidColorBrush(color);
             set["Gold"]=Gold(colors);
             // Fluent's sliders, checkboxes and focus rings.

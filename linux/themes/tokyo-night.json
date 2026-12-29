@@ -1,0 +1,17 @@
+{
+  "name": "Tokyo Night",
+  "author": "enkia",
+  "dark": {
+    "background": "#1a1b26",
+    "text": "#c0caf5",
+    "accent": "#7aa2f7",
+    "accent2": "#bb9af7",
+    "accentText": "#15161e",
+    "surface": "#24283b",
+    "inset": "#1f2335",
+    "muted": "#a9b1d6",
+    "line": "#3b4261",
+    "link": "#7aa2f7"
+  },
+  "corners": 14
+}

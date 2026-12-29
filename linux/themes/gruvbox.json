@@ -1,0 +1,29 @@
+{
+  "name": "Gruvbox",
+  "author": "morhetz",
+  "dark": {
+    "background": "#282828",
+    "text": "#ebdbb2",
+    "accent": "#fabd2f",
+    "accent2": "#fe8019",
+    "accentText": "#1d2021",
+    "surface": "#32302f",
+    "inset": "#3c3836",
+    "muted": "#bdae93",
+    "line": "#504945",
+    "link": "#fabd2f"
+  },
+  "light": {
+    "background": "#fbf1c7",
+    "text": "#3c3836",
+    "accent": "#d79921",
+    "accent2": "#e08a2c",
+    "accentText": "#1d2021",
+    "surface": "#f9f5d7",
+    "inset": "#ebdbb2",
+    "muted": "#665c54",
+    "line": "#d5c4a1",
+    "link": "#8f3f0c"
+  },
+  "corners": 6
+}

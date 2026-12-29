@@ -1,0 +1,29 @@
+{
+  "name": "Rosé Pine",
+  "author": "Rosé Pine",
+  "dark": {
+    "background": "#191724",
+    "text": "#e0def4",
+    "accent": "#ebbcba",
+    "accent2": "#f6c177",
+    "accentText": "#191724",
+    "surface": "#1f1d2e",
+    "inset": "#26233a",
+    "muted": "#a5a1c0",
+    "line": "#403d52",
+    "link": "#ebbcba"
+  },
+  "light": {
+    "background": "#faf4ed",
+    "text": "#464261",
+    "accent": "#d7827e",
+    "accent2": "#ea9d34",
+    "accentText": "#191724",
+    "surface": "#fffaf3",
+    "inset": "#f2e9e1",
+    "muted": "#6e6a86",
+    "line": "#dfdad9",
+    "link": "#9c4a4f"
+  },
+  "corners": 20
+}

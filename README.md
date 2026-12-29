@@ -28,7 +28,24 @@ The **Desktop** theme uses the colors of your Hyprland window border. If a scrip
 
 ![The Desktop theme with blue, red, green and violet borders](docs/assets/linux/desktop-theme.png)
 
-Four other themes are included: Classic, Glass, Frosted glass and Brutalist, each in light and dark.
+Four more looks are built in: Classic, Glass, Frosted glass and Brutalist, each in light and dark.
+
+## Make your own theme
+
+A theme is a small JSON file. Three colors are enough:
+
+```json
+{
+  "name": "Night",
+  "dark": { "background": "#1a1b26", "text": "#c0caf5", "accent": "#7aa2f7" }
+}
+```
+
+**Settings → Appearance → Make your own** creates one and opens it in your text editor. Nashi changes each time you save. Themes contain no code, so one from someone else is safe to add. Catppuccin, Dracula, Gruvbox, Nord, Rosé Pine and Tokyo Night are included, and you can [send yours](linux/themes/README.md#share-it) to be added for everyone.
+
+![Six themes made from files](docs/assets/linux/file-themes.png)
+
+*Theme files are newer than the 0.1.0 beta. Until the next beta, [build Nashi yourself](#install) to use them.*
 
 | Themes in Settings | Brutalist |
 | :---: | :---: |

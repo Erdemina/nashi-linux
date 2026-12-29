@@ -37,12 +37,28 @@ public sealed class SettingsWindow:Window
         var wheelSize=Ui.Slider(85,140,Math.Round(p.WheelScale*100),5);var animations=new CheckBox{Content=L10n.T("Animations"),IsChecked=p.Animations};var feedback=new CheckBox{Content=L10n.T("Wheel sound"),IsChecked=p.Feedback};
         appearance.SelectionChanged+=(_,_)=>App.ApplyAppearance(Ui.Value(appearance));
         var cards=new WrapPanel();
-        foreach(var (id,name,blurb) in new[]{("classic","Classic","The pear palette shared with macOS and Windows."),("glass","Glass","Clear panes; your desktop shows through."),("frosted","Frosted glass","The desktop behind Nashi is blurred, like acrylic."),("brutalist","Brutalist","Square, heavy outlines, hard shadows, loud yellow."),("desktop","Desktop",Hyprland.Running?"The colors of your window borders. Follows them when the wallpaper changes them.":"The accent color of your desktop.")})
+        var broken=Ui.Text("",11,null,false);broken.Foreground=Brushes.IndianRed;
+        void ShowCards()
         {
-            var card=ThemeCard(id,name,blurb);card.PointerPressed+=(_,_)=>{theme=id;App.ApplyTheme(id);foreach(var c in cards.Children.OfType<Border>())c.Classes.Set("chosen",(string?)c.Tag==id);};
-            card.Classes.Set("chosen",id==theme);cards.Children.Add(card);
+            cards.Children.Clear();var (files,problems)=ThemeFile.All();broken.Text=string.Join("\n",problems);broken.IsVisible=problems.Count>0;
+            foreach(var (id,name,blurb) in new[]{("classic","Classic","The pear palette shared with macOS and Windows."),("glass","Glass","Clear panes; your desktop shows through."),("frosted","Frosted glass","The desktop behind Nashi is blurred, like acrylic."),("brutalist","Brutalist","Square, heavy outlines, hard shadows, loud yellow."),("desktop","Desktop",Hyprland.Running?"The colors of your window borders. Follows them when the wallpaper changes them.":"The accent color of your desktop.")})Add(ThemeCard(id,name,blurb));
+            foreach(var file in files)Add(ThemeCard(file.Id,file.Name,file.Author.Length>0?L10n.T("Theme by")+" "+file.Author:"",file));
         }
-        var look=Ui.Stack(2,Ui.Field("Appearance",appearance),Ui.Field("Wheel size",Ui.Labeled(wheelSize,v=>$"{v:0}%")),Ui.Row(16,animations,feedback),Ui.Text("Theme",13,"title").Also(t=>t.Margin=new(0,10,0,6)),cards,
+        void Add(Border card){var id=(string)card.Tag!;card.PointerPressed+=(_,_)=>Select(id);card.Classes.Set("chosen",id==theme);cards.Children.Add(card);}
+        void Select(string id){theme=id;App.ApplyTheme(id);foreach(var c in cards.Children.OfType<Border>())c.Classes.Set("chosen",(string?)c.Tag==id);}
+        ShowCards();
+        void Refresh()=>Avalonia.Threading.Dispatcher.UIThread.Post(ShowCards);
+        ThemeFile.Changed+=Refresh;Closed+=(_,_)=>ThemeFile.Changed-=Refresh;
+        async Task Try(Func<Task> action){try{await action();}catch(Exception error)when(error is FormatException or IOException or UnauthorizedAccessException or InvalidOperationException){await Dialogs.Message(this,"This theme can't be used",error.Message);}}
+        var own=Ui.Wrap(
+            Ui.Button("Add a theme…",()=>Try(async()=>
+            {
+                var picked=await StorageProvider.OpenFilePickerAsync(new(){Title=L10n.T("Add a theme…"),AllowMultiple=false,FileTypeFilter=[new Avalonia.Platform.Storage.FilePickerFileType("JSON"){Patterns=["*.json"]}]});
+                if(picked.FirstOrDefault()?.Path is {IsFile:true} path){var added=ThemeFile.Add(path.LocalPath);ShowCards();Select(added.Id);}
+            }),"chip"),
+            Ui.Button("Make your own",()=>Try(()=>{var path=ThemeFile.Create();ShowCards();Select(ThemeFile.Prefix+Path.GetFileNameWithoutExtension(path));LinuxShell.Open(path);return Task.CompletedTask;}),"chip","Creates a theme file and opens it in your text editor. Nashi changes each time you save it."),
+            Ui.Button("Open themes folder",()=>Try(()=>{Directory.CreateDirectory(ThemeFile.UserFolder);LinuxShell.Open(ThemeFile.UserFolder);return Task.CompletedTask;}),"chip"));
+        var look=Ui.Stack(2,Ui.Field("Appearance",appearance),Ui.Field("Wheel size",Ui.Labeled(wheelSize,v=>$"{v:0}%")),Ui.Row(16,animations,feedback),Ui.Text("Theme",13,"title").Also(t=>t.Margin=new(0,10,0,6)),own,broken,cards,
             Ui.Text("Glass and Frosted glass need a compositor (KDE Plasma, GNOME and most desktops have one). Frosted glass uses KDE's blur; elsewhere it looks like Glass.",11,"muted").Also(t=>t.Margin=new(0,8,0,0)));
 
         // Shortcuts & gestures
@@ -139,21 +155,19 @@ public sealed class SettingsWindow:Window
     }
     private static ScrollViewer Scroll(Control content)=>new(){Content=new Border{Padding=new(8,14,8,14),Child=content},HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled};
     /// A small sample of each theme, drawn with its own colours so it reads before it is applied.
-    private static Border ThemeCard(string id,string name,string blurb)
+    private static bool Dark=>Application.Current?.ActualThemeVariant==Avalonia.Styling.ThemeVariant.Dark;
+    private static Border ThemeCard(string id,string name,string blurb,ThemeFile? file=null)
     {
         (string Paper,string Card,string Ink,string Accent,double Radius,double Edge,string EdgeColor) look=id switch
         {
             "glass"=>("#8099B4A0","#55FFFFFF","#17261B","#E3B859",12,1,"#B3FFFFFF"),
             "frosted"=>("#B3D9E2D6","#A6FFFFFF","#17261B","#E3B859",12,1,"#B3FFFFFF"),
             "brutalist"=>("#F2EEE3","#FFFFFF","#0A0A0A","#FFE14D",0,3,"#0A0A0A"),
-            "desktop"=>Desktop(),
+            "desktop"=>Sample(DesktopPalette.Current().Colors(Dark)),
+            _ when file is not null=>Sample(file.Colors(file.Only is {} only?only==Avalonia.Styling.ThemeVariant.Dark:Dark),file.Corners??10,file.Outline??1),
             _=>("#F9F6ED","#FFFEF7","#243B2B","#E3B859",10,1,"#DCDDD1")
         };
-        static (string,string,string,string,double,double,string) Desktop()
-        {
-            var c=DesktopPalette.Current().Colors(Application.Current?.ActualThemeVariant==Avalonia.Styling.ThemeVariant.Dark);
-            return(c["Paper"].ToString(),c["Surface"].ToString(),c["Ink"].ToString(),c["GoldStart"].ToString(),10,1,c["GoldText"].ToString());
-        }
+        static (string,string,string,string,double,double,string) Sample(IReadOnlyDictionary<string,Color> c,double corners=10,double edge=1)=>(c["Paper"].ToString(),c["Surface"].ToString(),c["Ink"].ToString(),c["GoldStart"].ToString(),Math.Min(corners,14),edge,c["GoldText"].ToString());
         var sample=new Border{Background=new SolidColorBrush(Color.Parse(look.Paper)),Height=86,Padding=new(10),CornerRadius=new(look.Radius),Child=new Border
         {
             Background=new SolidColorBrush(Color.Parse(look.Card)),BorderBrush=new SolidColorBrush(Color.Parse(look.EdgeColor)),BorderThickness=new(look.Edge),CornerRadius=new(look.Radius),Padding=new(8),
@@ -161,7 +175,7 @@ public sealed class SettingsWindow:Window
             Child=new StackPanel{Spacing=6,Children={new TextBlock{Text="Nashi",FontWeight=FontWeight.Bold,Foreground=new SolidColorBrush(Color.Parse(look.Ink))},new Border{Width=58,Height=16,HorizontalAlignment=HorizontalAlignment.Left,CornerRadius=new(look.Radius/2),Background=new SolidColorBrush(Color.Parse(look.Accent)),BorderBrush=new SolidColorBrush(Color.Parse(look.Ink)),BorderThickness=new(id=="brutalist"?2:0)}}}
         }};
         if(id is "glass" or "frosted")sample.Background=new LinearGradientBrush{StartPoint=new RelativePoint(0,0,RelativeUnit.Relative),EndPoint=new RelativePoint(1,1,RelativeUnit.Relative),GradientStops={new GradientStop(Color.Parse("#6D8FD6"),0),new GradientStop(Color.Parse(id=="frosted"?"#C9A0DC":"#E3B859"),1)}};
-        return new Border{Tag=id,Classes={"card","theme-card"},Width=148,Margin=new(0,0,10,10),Padding=new(8),Cursor=new Cursor(StandardCursorType.Hand),Child=Ui.Stack(6,sample,Ui.Text(name,13,"title"),Ui.Text(blurb,11,"muted"))};
+        return new Border{Tag=id,Classes={"card","theme-card"},Width=148,Margin=new(0,0,10,10),Padding=new(8),Cursor=new Cursor(StandardCursorType.Hand),Child=Ui.Stack(6,sample,Ui.Text(name,13,"title",file is null),Ui.Text(blurb,11,"muted",file is null))};
     }
 }
 

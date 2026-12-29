@@ -7,22 +7,25 @@ namespace Nashi.Linux;
 public sealed partial class App:Application
 {
     public override void Initialize(){AvaloniaXamlLoader.Load(this);ApplyTheme(LinuxSettings.Load().Theme);}
-    private static Avalonia.Styling.IStyle? theme;private static DesktopPalette? desktop;
-    /// Swaps the palette and shapes (Themes/*.axaml) while the app runs; every open window follows.
+    private static Avalonia.Styling.IStyle? theme;private static DesktopPalette? desktop;private static ThemeFile? custom;private static string appearance="system";
+    /// Swaps the palette and shapes (Themes/*.axaml, the desktop's colours or a theme file) while the app runs; every open window follows.
     public static void ApplyTheme(string name)
     {
         if(Current is not {} app)return;
         var file=name switch{"glass"=>"Glass","frosted"=>"Frosted","brutalist"=>"Brutalist",_=>"Classic"};
-        desktop=name=="desktop"?DesktopPalette.Current():null;
-        var next=desktop?.Theme()??(Avalonia.Styling.IStyle)AvaloniaXamlLoader.Load(new Uri($"avares://nashi/Themes/{file}.axaml"));
+        custom=ThemeFile.Find(name);desktop=name=="desktop"?DesktopPalette.Current():null;
+        var next=custom?.Theme()??desktop?.Theme()??(Avalonia.Styling.IStyle)AvaloniaXamlLoader.Load(new Uri($"avares://nashi/Themes/{file}.axaml"));
         if(theme is not null)app.Styles.Remove(theme);
-        app.Styles.Add(next);theme=next;
+        app.Styles.Add(next);theme=next;ApplyAppearance(appearance);
     }
     /// The desktop may have new colours (another wallpaper): the Desktop theme takes them at once.
     private static void FollowDesktop()=>Avalonia.Threading.Dispatcher.UIThread.Post(()=>{if(desktop is null||DesktopPalette.Current()==desktop)return;ApplyTheme("desktop");UI.GestureWindow.Log($"desktop colors: {desktop?.First} {desktop?.Second}");});
-    public static void ApplyAppearance(string appearance)
+    /// A theme file was saved while Nashi is open. One that cannot be read right now leaves the colours as they are.
+    private static void FollowFile()=>Avalonia.Threading.Dispatcher.UIThread.Post(()=>{if(custom is not null&&ThemeFile.Find(custom.Id) is not null)ApplyTheme(custom.Id);});
+    public static void ApplyAppearance(string name)
     {
-        if(Current is {} app)app.RequestedThemeVariant=appearance switch{"light"=>ThemeVariant.Light,"dark"=>ThemeVariant.Dark,_=>ThemeVariant.Default};
+        // A theme that is only dark (or only light) keeps every control that way.
+        appearance=name;if(Current is {} app)app.RequestedThemeVariant=custom?.Only??name switch{"light"=>ThemeVariant.Light,"dark"=>ThemeVariant.Dark,_=>ThemeVariant.Default};
     }
     /// Tray on: closing the window keeps Nashi (and its shortcuts) running. Tray off: closing quits.
     public static void SetBackground(UI.MainWindow window,bool enabled)
@@ -56,7 +59,7 @@ public sealed partial class App:Application
     public override void OnFrameworkInitializationCompleted()
     {
         if(Program.NativeWayland)Window.WindowOpenedEvent.AddClassHandler<Window>((window,_)=>RedrawAfterOpening(window));
-        Hyprland.Reloaded+=FollowDesktop;if(PlatformSettings is {} settings)settings.ColorValuesChanged+=(_,_)=>FollowDesktop();
+        ThemeFile.Changed+=FollowFile;ThemeFile.Watch();Hyprland.Reloaded+=FollowDesktop;if(PlatformSettings is {} settings)settings.ColorValuesChanged+=(_,_)=>FollowDesktop();
         if(ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var args=desktop.Args??[];var window=new UI.MainWindow(args);

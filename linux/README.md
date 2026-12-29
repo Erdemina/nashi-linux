@@ -62,6 +62,8 @@ The hot edge works without any binding. On Hyprland, Nashi reads the pointer pos
 - **Brutalist:** square corners, heavy outlines, hard shadows and loud yellow.
 - **Desktop:** Nashi in your desktop's own colors. On Hyprland these are the colors of the active window border (`general:col.active_border`). When a wallpaper script changes them in the config, Nashi follows at once. Elsewhere it uses the accent color your desktop reports. Nashi adjusts the lightness, so text stays readable.
 
+**Your own themes:** put a JSON file with colors and shapes in `~/.config/nashi/themes`, or use **Make your own** and **Add a theme…** in Settings. Nashi follows the file while you edit it, and `nashi theme check FILE.json` reports mistakes and unreadable text. See the [theme guide](https://github.com/Erdemina/nashi-linux/blob/linux/linux/themes/README.md).
+
 The wheel uses the macOS petal layout in every theme.
 
 ## Watched folders
@@ -125,6 +127,7 @@ You can drag files from any file manager onto the window. **Float** keeps files 
 | What | Where |
 | --- | --- |
 | Library, settings, pasted files | `~/.local/share/Nashi` (`$XDG_DATA_HOME/Nashi`) |
+| Your themes | `~/.config/nashi/themes` (`$XDG_CONFIG_HOME/nashi/themes`) |
 | Downloaded tools | `~/.local/share/Nashi/Tools` |
 | Downloads | Your XDG download folder by default; you can change it in Settings |
 | User install | `~/.local/share/nashi-app`, `~/.local/bin/nashi`, `~/.local/share/applications/nashi.desktop` |

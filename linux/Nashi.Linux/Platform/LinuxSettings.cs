@@ -46,7 +46,7 @@ public sealed record LinuxSettings
             // Unknown or missing entries fall back to defaults, so a newer or older file never breaks startup.
             var shortcuts=Actions.ToDictionary(a=>a.Id,a=>loaded.Shortcuts?.GetValueOrDefault(a.Id) is {} combo&&(combo.Length==0||KeyCombo.ToQt(combo) is not null)?combo:a.Default);
             var watches=(loaded.Watches??[]).Where(w=>w is not null&&Path.IsPathFullyQualified(w.Folder??"")&&w.Extensions is {Length:>0}&&!string.IsNullOrWhiteSpace(w.Format)).Take(50).ToList();
-            return loaded with{HotEdge=loaded.HotEdge is "off" or "left" or "right" or "bottom"?loaded.HotEdge:"left",Watches=watches,Shortcuts=shortcuts,FirstWheel=Wheels.Contains(loaded.FirstWheel)?loaded.FirstWheel:"tools",Theme=Themes.Contains(loaded.Theme)?loaded.Theme:"classic"};
+            return loaded with{HotEdge=loaded.HotEdge is "off" or "left" or "right" or "bottom"?loaded.HotEdge:"left",Watches=watches,Shortcuts=shortcuts,FirstWheel=Wheels.Contains(loaded.FirstWheel)?loaded.FirstWheel:"tools",Theme=Themes.Contains(loaded.Theme)||ThemeFile.IsId(loaded.Theme)?loaded.Theme:"classic"};
         }
         catch(Exception error)when(error is JsonException or IOException or UnauthorizedAccessException){return new();}
     }

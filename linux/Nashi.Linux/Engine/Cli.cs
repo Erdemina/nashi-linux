@@ -8,12 +8,13 @@ namespace Nashi.Linux.Engine;
 /// Exit codes: 0 done, 1 failed, 2 usage error.
 public static class Cli
 {
-    public static readonly string[] Commands=["convert","tool","formats","help","--help","-h"];
+    public static readonly string[] Commands=["convert","tool","formats","theme","help","--help","-h"];
     private static readonly string[] QuickTools=["compress","muteVideo","normalizeAudio","videoSnapshots","extractArchive","createPDF","mergePDF","splitPDF","createCollage","joinVideos","frameImage"];
     public static async Task<int> RunAsync(string[] args)
     {
         var command=args[0];var rest=args.Skip(1).ToList();
         if(command is "help" or "--help" or "-h"){Help();return 0;}
+        if(command=="theme")return Theme(rest);
         string? Take(string flag){var at=rest.IndexOf(flag);if(at<0||at+1>=rest.Count)return null;var value=rest[at+1];rest.RemoveRange(at,2);return value;}
         var to=Take("--to")?.TrimStart('.').ToLowerInvariant();var output=Take("--out");var tool=command=="tool"&&rest.Count>0?rest[0]:null;if(tool is not null)rest.RemoveAt(0);
         var inputs=rest.Where(a=>!a.StartsWith("--",StringComparison.Ordinal)).Select(Path.GetFullPath).ToList();
@@ -53,6 +54,21 @@ public static class Cli
         catch(Exception error)when(error is IOException or InvalidDataException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or FileNotFoundException or ImageMagick.MagickException)
         {Console.Error.WriteLine("\n"+error.Message);return 1;}
     }
+    private static int Theme(List<string> args)
+    {
+        if(args is not ["check" or "add",_,..]){Console.Error.WriteLine("Use: nashi theme check FILE.json, or: nashi theme add FILE.json");return 2;}
+        var failed=false;
+        foreach(var path in args.Skip(1))
+            try
+            {
+                var theme=args[0]=="add"?ThemeFile.Add(Path.GetFullPath(path)):ThemeFile.Load(path);
+                foreach(var warning in theme.Warnings)Console.Error.WriteLine($"{Path.GetFileName(path)}: {warning}");
+                failed|=args[0]=="check"&&theme.Warnings.Count>0;
+                if(args[0]=="add")Console.WriteLine($"Added {theme.Name}. Choose it in Settings → Appearance.");else if(theme.Warnings.Count==0)Console.WriteLine($"{Path.GetFileName(path)}: OK");
+            }
+            catch(Exception error)when(error is FormatException or IOException or UnauthorizedAccessException){Console.Error.WriteLine($"{Path.GetFileName(path)}: {error.Message}");failed=true;}
+        return failed?1:0;
+    }
     internal static async Task<IReadOnlyList<string>> ConvertAsync(IReadOnlyList<string> inputs,string format,string destination,PreferencesStore preferences,Toolchain tools,IProgress<OperationProgress> progress,CancellationToken token)
     {
         var profile=preferences.Profile(format);
@@ -81,6 +97,7 @@ public static class Cli
           nashi formats FILES…                  list the formats and tools that fit
           nashi press ACTION                    press a Nashi shortcut in the running app, for key bindings
                                                 (gesture, convert, tools, actions, clipboard, capture, open, download)
+          nashi theme check FILE.json           check a theme you wrote (add: check it and add it to Nashi)
           --out FOLDER                          where new files go (default: beside the first file)
 
         Tools from the terminal: compress, muteVideo, normalizeAudio, videoSnapshots, extractArchive,

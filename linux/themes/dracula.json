@@ -1,0 +1,17 @@
+{
+  "name": "Dracula",
+  "author": "Zeno Rocha",
+  "dark": {
+    "background": "#282a36",
+    "text": "#f8f8f2",
+    "accent": "#bd93f9",
+    "accent2": "#ff79c6",
+    "accentText": "#21222c",
+    "surface": "#343746",
+    "inset": "#21222c",
+    "muted": "#b7bcd6",
+    "line": "#44475a",
+    "link": "#bd93f9"
+  },
+  "corners": 16
+}

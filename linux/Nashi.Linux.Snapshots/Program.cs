@@ -69,7 +69,7 @@ if(fixtures is not null)
     main.SaveLinuxSettings(main.LinuxSettings with{Watches=[new Nashi.Linux.FolderRule(fixtures,["heic","heif"],"jpg")]});
     var settings=new SettingsWindow(main);settings.Show();Save(settings,"13-settings");
     var tabs=settings.GetVisualDescendants().OfType<TabControl>().First();
-    tabs.SelectedIndex=1;Save(settings,"13b-settings-appearance");tabs.SelectedIndex=2;Save(settings,"13c-settings-shortcuts");tabs.SelectedIndex=3;Save(settings,"13d-settings-automation");settings.Close();
+    tabs.SelectedIndex=1;settings.Height=1360;Save(settings,"13b-settings-appearance");settings.Height=720;tabs.SelectedIndex=2;Save(settings,"13c-settings-shortcuts");tabs.SelectedIndex=3;Save(settings,"13d-settings-automation");settings.Close();
     main.SaveLinuxSettings(main.LinuxSettings with{Watches=[]});main.Close();
     // Every theme, light and dark, on a busy Home.
     foreach(var theme in new[]{"brutalist","glass","frosted","classic"})foreach(var variant in new[]{"light","dark"})
@@ -83,7 +83,14 @@ if(fixtures is not null)
         DesktopPalette.Fixed=new(Color.Parse(first),Color.Parse(second));App.ApplyTheme("desktop");var themed=new MainWindow([]);App.ApplyAppearance(variant);themed.Width=900;themed.Height=900;themed.Show();themed.UseFiles(Fixtures("Photo.png","Second.jpg"));
         Save(themed,$"22-desktop-{name}-{variant}");themed.ShowWheel();Save(themed,$"23-desktop-wheel-{name}-{variant}");themed.Close();
     }
-    DesktopPalette.Fixed=null;App.ApplyTheme("classic");
+    DesktopPalette.Fixed=null;
+    // Themes from files, as they come with the app.
+    foreach(var file in ThemeFile.All().Themes)
+    {
+        App.ApplyAppearance("dark");App.ApplyTheme(file.Id);var themed=new MainWindow([]);App.ApplyAppearance("dark");themed.Width=900;themed.Height=900;themed.Show();themed.UseFiles(Fixtures("Photo.png","Second.jpg"));
+        Save(themed,"24-file-"+file.Id[5..]);themed.ShowWheel();Save(themed,"25-file-wheel-"+file.Id[5..]);themed.Close();
+    }
+    App.ApplyAppearance("light");App.ApplyTheme("classic");
     App.ApplyAppearance("light");
 }
 
@@ -260,6 +267,26 @@ bool WheelOpen(Window w)=>w.GetVisualDescendants().OfType<WheelOverlay>().Any(o=
         }
         foreach(var line in weak.Take(10))Console.WriteLine("        "+line);
         Expect("The Desktop theme is readable with any border colour",weak.Count==0);
+    }
+    {
+        var (themes,problems)=ThemeFile.All();foreach(var line in problems.Concat(themes.SelectMany(t=>t.Warnings.Select(w=>t.Name+": "+w))))Console.WriteLine("        "+line);
+        Expect("Every bundled theme is valid and readable",themes.Count>=6&&problems.Count==0&&themes.All(t=>t.Warnings.Count==0&&t.Author.Length>0));
+        string? Wrong(string json){try{ThemeFile.Parse(json,"x");return null;}catch(FormatException error){return error.Message;}}
+        const string colors="{\"background\":\"#111\",\"text\":\"#EEEEEE\",\"accent\":\"#7aa2f7\"}";
+        Expect("A theme file needs only three colors; mistakes are explained",ThemeFile.Parse("{\"dark\":"+colors+"}","x") is {Name:"x",Warnings.Count:0} small&&small.Only==Avalonia.Styling.ThemeVariant.Dark
+            &&Wrong("{}") is {} none&&none.Contains("dark")&&Wrong("{\"dark\":{\"background\":\"#111\",\"text\":\"#EEE\"}}") is {} missing&&missing.Contains("accent")&&Wrong("{\"dark\":"+colors.Replace("#111","red")+"}") is {} word&&word.Contains("background")
+            &&Wrong("{\"dark\":"+colors+",\"corners\":900}") is not null&&Wrong("{\"dark\":"+colors+",\"shadow\":1}") is not null&&Wrong("[") is not null&&Wrong("[]") is not null&&Wrong("{\"dark\":5}") is not null
+            &&ThemeFile.Parse("{\"dark\":"+colors+",\"fonts\":1}","x").Warnings.Count==1&&ThemeFile.Parse("{\"dark\":"+colors.Replace("#EEEEEE","#222222")+"}","x").Warnings.Count>0);
+        Expect("A theme name cannot leave the themes folder",!ThemeFile.IsId("file:../../x")&&!ThemeFile.IsId("file:")&&!ThemeFile.IsId("nord")&&ThemeFile.Find("file:gone") is null);
+        // Written, chosen, then edited while the app is open.
+        ThemeFile.Watch();var path=ThemeFile.Create();var id=ThemeFile.Prefix+Path.GetFileNameWithoutExtension(path);App.ApplyAppearance("dark");App.ApplyTheme(id);
+        Color Now()=>Application.Current!.TryFindResource("Paper",Application.Current!.ActualThemeVariant,out var brush)&&brush is ISolidColorBrush solid?solid.Color:default;
+        var before=Now();var changed=0;ThemeFile.Changed+=()=>Interlocked.Increment(ref changed);File.WriteAllText(path,ThemeFile.Starter.Replace("#1b1a23","#102030"));
+        for(var n=0;n<100&&changed==0;n++)Thread.Sleep(20);App.ApplyTheme(id);
+        Expect("A theme can be edited while Nashi is open",before==Color.Parse("#1b1a23")&&changed>0&&Now()==Color.Parse("#102030")&&ThemeFile.Load(path).Warnings.Count==0);
+        var other=Path.Combine(output,"my-theme.json");File.WriteAllText(other,ThemeFile.Starter);
+        Expect("Adding a theme keeps another one with the same name",ThemeFile.Add(other).Id=="file:my-theme-2"&&File.ReadAllText(path).Contains("#102030"));
+        App.ApplyTheme("classic");App.ApplyAppearance("light");
     }
     Expect("Hyprland's pointer reply is read, anything else is refused",Hyprland.ParseCursor("5517, -40") is (5517,-40)&&Hyprland.ParseCursor("unknown request") is null&&Hyprland.ParseCursor(null) is null);
     {

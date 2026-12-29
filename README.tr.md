@@ -28,7 +28,24 @@ Nashi dosyalarını kendi bilgisayarında dönüştürür ve düzenler: görsel,
 
 ![Mavi, kırmızı, yeşil ve mor kenarlıkla Masaüstü teması](docs/assets/linux/desktop-theme.png)
 
-Dört tema daha var: Classic, Glass, Frosted glass ve Brutalist. Hepsinin açık ve koyu görünümü var.
+Dört görünüm daha hazır gelir: Classic, Glass, Frosted glass ve Brutalist. Hepsinin açık ve koyu hâli var.
+
+## Kendi temanı yap
+
+Tema küçük bir JSON dosyasıdır. Üç renk yeter:
+
+```json
+{
+  "name": "Gece",
+  "dark": { "background": "#1a1b26", "text": "#c0caf5", "accent": "#7aa2f7" }
+}
+```
+
+**Ayarlar → Görünüm → Kendi temanı yap** bir dosya oluşturup metin düzenleyicinde açar. Her kaydettiğinde Nashi değişir. Temalarda kod yoktur, yani başkasının temasını eklemek güvenlidir. Catppuccin, Dracula, Gruvbox, Nord, Rosé Pine ve Tokyo Night hazır gelir. Kendi temanı herkes için eklenmek üzere [gönderebilirsin](linux/themes/README.md#share-it) (kılavuz İngilizce).
+
+![Dosyadan yapılmış altı tema](docs/assets/linux/file-themes.png)
+
+*Tema dosyaları 0.1.0 betasından yenidir. Sonraki betaya kadar kullanmak için [kendin derle](#kurulum).*
 
 ## Kurulum
 
